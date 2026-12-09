@@ -332,64 +332,77 @@
     var panel = h('section', 'mn-orbit');
     panel.id = 'mn-orbit-view';
     panel.inert = true;
-    var head = h('div', 'mn-orbit-head');
-    el.orbitTitle = h('h2');
+    el.world = h('div', 'mn-world');
+    el.world.setAttribute('aria-hidden', 'true');
+    var track = h('div', 'mn-orbit-track');
+    el.sun = h('div', 'mn-sun-body');
+    el.earth = h('div', 'mn-earth-body');
+    el.sunLabel = h('span', 'mn-world-label');
+    el.earthLabel = h('span', 'mn-world-label');
+    el.moonLabel = h('span', 'mn-world-label mn-world-moon-label');
+    el.sun.append(el.sunLabel);
+    el.earth.append(el.earthLabel);
+    el.world.append(track, el.sun, el.earth, el.moonLabel);
+    el.observerLabel = h('button', 'mn-orbit-phase');
+    el.observerLabel.type = 'button';
+    el.observerLabel.setAttribute('data-explain', 'disc');
     el.orbitClose = h('button', 'mn-orbit-close');
     el.orbitClose.type = 'button';
     el.orbitClose.addEventListener('click', function () { setOrbit(false); el.orb.focus({ preventScroll: true }); });
-    head.append(el.orbitTitle, el.orbitClose);
-    panel.append(head);
-    panel.insertAdjacentHTML('beforeend', [
-      '<svg class="mn-orbit-diagram" viewBox="0 0 380 216" role="img">',
-      '<defs>',
-      '<radialGradient id="mn-orbit-sun" cx=".38" cy=".36" r=".65"><stop stop-color="#fae1a2"/><stop offset="1" stop-color="#ce883e"/></radialGradient>',
-      '<linearGradient id="mn-orbit-earth"><stop stop-color="#a2c4c6"/><stop offset=".49" stop-color="#628c9b"/><stop offset=".51" stop-color="#315360"/><stop offset="1" stop-color="#233941"/></linearGradient>',
-      '<linearGradient id="mn-orbit-moon"><stop stop-color="#f1e6d1"/><stop offset=".49" stop-color="#ded1b9"/><stop offset=".51" stop-color="#67635d"/><stop offset="1" stop-color="#494741"/></linearGradient>',
-      '</defs>',
-      '<g class="mn-orbit-rays" fill="none" stroke-width="1.5">',
-      '<path d="M64 76h61m-5-4 5 4-5 4M70 108h59m-5-4 5 4-5 4M64 140h61m-5-4 5 4-5 4"/>',
-      '</g>',
-      '<circle cx="40" cy="108" r="22" fill="url(#mn-orbit-sun)"/>',
-      '<circle class="mn-orbit-track" cx="244" cy="108" r="66" fill="none"/>',
-      '<path class="mn-orbit-sight" d="" fill="none" stroke-dasharray="2 4"/>',
-      '<circle cx="244" cy="108" r="17" fill="url(#mn-orbit-earth)"/>',
-      '<path d="M233 101l7-5 5 3-3 6 3 3-3 7-4 2-1-8-5-3z" fill="#b0bf9d" opacity=".78"/>',
-      '<circle class="mn-orbit-satellite" r="10" fill="url(#mn-orbit-moon)"/>',
-      '<g text-anchor="middle" dominant-baseline="central">',
-      '<text class="mn-orbit-sun-label" x="40" y="144"/><text class="mn-orbit-light-label" x="107" y="61"/>',
-      '<text class="mn-orbit-earth-label" x="244" y="136"/><text class="mn-orbit-moon-label"/>',
-      '</g>',
-      '</svg>'
-    ].join(''));
-    el.diagram = panel.querySelector('svg');
-    el.satellite = panel.querySelector('.mn-orbit-satellite');
-    el.sightline = panel.querySelector('.mn-orbit-sight');
-    el.bodyLabels = ['sun', 'light', 'earth', 'moon'].map(function (key) { return panel.querySelector('.mn-orbit-' + key + '-label'); });
-    el.orbitNote = h('p', 'mn-orbit-note');
-    panel.append(el.orbitNote);
+    panel.append(el.world, el.observerLabel, el.orbitClose);
     return panel;
   }
 
   function setOrbit(open) {
     if (el.orb.getAttribute('aria-expanded') === String(open)) return;
+    if (open && state && lastCtx) {
+      measureOrbit();
+      updateOrbit(state.phase);
+      // Resolve the close-up camera before starting (or reversing) the transition.
+      el.world.getBoundingClientRect();
+    }
     el.wrap.classList.toggle('is-orbit', open);
     el.orb.setAttribute('aria-expanded', String(open));
     el.orbit.inert = !open;
-    el.observer.inert = !open;
     el.text.inert = open;
     if (lastCtx) update(lastCtx);
   }
 
-  function updateOrbit(phase, name, pct, zhUi) {
-    var angle = phase * TAU, x = -Math.cos(angle), y = Math.sin(angle);
-    var mx = (244 + 66 * x).toFixed(2), my = (108 + 66 * y).toFixed(2);
-    setAttr(el.satellite, 'cx', mx);
-    setAttr(el.satellite, 'cy', my);
-    setAttr(el.sightline, 'd', 'M244 108L' + mx + ' ' + my);
-    setAttr(el.bodyLabels[3], 'x', (244 + 91 * x).toFixed(2));
-    setAttr(el.bodyLabels[3], 'y', (108 + 91 * y).toFixed(2));
-    setAttr(el.diagram, 'aria-label', (zhUi ? '日地月位置示意，当前月相：' : 'Sun, Earth and Moon, current phase: ') + name);
-    setText(el.observerLabel, zhUi ? '地球上看 · ' + name + ' · ' + pct + '%' : 'From Earth · ' + name + ' · ' + pct + '%');
+  // Measure the resting layout, never the animated bounds of the Moon.
+  function measureOrbit() {
+    var width = el.world.clientWidth, height = el.world.clientHeight;
+    if (!width || !height || !el.orb.offsetWidth) return;
+    var upright = root.clientHeight > root.clientWidth;
+    var long = upright ? height : width, cross = upright ? width : height;
+    var radius = Math.min(long * .23, cross * .38);
+    var depth = radius * .65;
+    var earthX = width * (upright ? .5 : .64), earthY = height * (upright ? .65 : .51);
+    var moonSize = Math.max(13, Math.min(35, radius * .18));
+    el.geometry = { upright: upright, radius: radius, depth: depth, x: earthX, y: earthY,
+      originX: el.stage.offsetLeft + el.stage.clientWidth / 2 - el.orbit.offsetLeft - el.world.offsetLeft,
+      originY: el.stage.offsetTop + el.stage.clientHeight / 2 - el.orbit.offsetTop - el.world.offsetTop };
+    var css = el.world.style;
+    css.setProperty('--ex', earthX + 'px'); css.setProperty('--ey', earthY + 'px');
+    css.setProperty('--rx', (upright ? depth : radius) + 'px');
+    css.setProperty('--ry', (upright ? radius : depth) + 'px');
+    css.setProperty('--earth-size', Math.max(32, Math.min(95, radius * .47)) + 'px');
+    css.setProperty('--sun-size', Math.min(long * .25, cross * .50) + 'px');
+    var scale = moonSize / el.orb.offsetWidth;
+    el.world.style.setProperty('--close-zoom', 1 / scale);
+    el.orb.style.setProperty('--far-scale', scale);
+    el.orb.style.setProperty('--hit-size', Math.max(44 / scale, el.orb.offsetWidth) + 'px');
+  }
+
+  function updateOrbit(phase) {
+    var g = el.geometry;
+    if (!g) return;
+    var forward = -Math.cos(phase * TAU) * g.radius, side = Math.sin(phase * TAU) * g.depth;
+    var x = g.x + (g.upright ? -side : forward), y = g.y + (g.upright ? forward : side);
+    el.world.style.setProperty('--mx', x.toFixed(2) + 'px');
+    el.world.style.setProperty('--my', y.toFixed(2) + 'px');
+    el.wrap.style.setProperty('--pan-x', (x - g.originX).toFixed(2) + 'px');
+    el.wrap.style.setProperty('--pan-y', (y - g.originY).toFixed(2) + 'px');
+
   }
 
   function build(r) {
@@ -407,13 +420,9 @@
     orb.setAttribute('aria-expanded', 'false');
     orb.setAttribute('data-scrub', '');
     orb.append(el.halo, el.night, el.day, el.fast);
-    el.observer = h('div', 'mn-observer');
-    el.observer.inert = true;
-    el.observerLabel = h('button');
-    el.observerLabel.type = 'button';
-    el.observerLabel.setAttribute('data-explain', 'disc');
-    el.observer.append(el.observerLabel);
-    stage.append(orb, el.observer);
+    orb.append(h('div', 'mn-space-surface'));
+    stage.append(orb);
+    el.stage = stage;
     el.orb = orb;
 
     var text = h('div', 'mn-text');
@@ -651,12 +660,11 @@
       if (zhUi) el.wrap.lang = 'zh-CN'; else el.wrap.removeAttribute('lang');
       setText(el.illumLabel, zhUi ? '亮面' : 'illuminated');
       setAttr(el.ruler, 'aria-label', zhUi ? '农历日期' : 'Day of the lunar month');
-      setText(el.orbitTitle, zhUi ? '从上方看' : 'View from above');
+      setAttr(el.orbit, 'aria-label', zhUi ? '日地月空间视图，大小与距离未按比例' : 'Sun, Earth and Moon. Sizes and distances not to scale.');
       setText(el.orbitClose, zhUi ? '返回月面' : 'Back to Moon');
-      setText(el.orbitNote, zhUi ? '月球朝向太阳的一半被照亮。示意图未按比例。' : 'Sunlight illuminates the half of the Moon facing the Sun. Not to scale.');
-      (zhUi ? ['太阳', '阳光', '地球', '月球'] : ['Sun', 'Sunlight', 'Earth', 'Moon']).forEach(function (label, i) {
-        setText(el.bodyLabels[i], label);
-      });
+      setText(el.sunLabel, zhUi ? '太阳' : 'Sun');
+      setText(el.earthLabel, zhUi ? '地球' : 'Earth');
+      setText(el.moonLabel, zhUi ? '月球' : 'Moon');
     }
     var south = ctx.location && ctx.location.lat < 0;
     var sky = skyFor(ctx);
@@ -693,7 +701,11 @@
     if (!(pct >= 0)) { pct = Math.round(m.illumination * 100); if (!m.isWangDay && pct > 99) pct = 99; }
     setText(el.pct, pct + '%');
     var orbitOpen = el.wrap.classList.contains('is-orbit');
-    if (orbitOpen) updateOrbit(md.phase, zhUi ? m.nameZh : m.nameEn, pct, zhUi);
+    if (orbitOpen && !scrubbing) measureOrbit();
+    if (orbitOpen) {
+      updateOrbit(md.phase);
+      setText(el.observerLabel, (zhUi ? '地球上看 · ' + m.nameZh : 'From Earth · ' + m.nameEn) + ' · ' + pct + '%');
+    }
     var ev = nextEvent(ctx.now, m), s = ev ? nextParts(ev, lang) : null;
     if (s) {
       var sig = s.join('|');
@@ -864,7 +876,7 @@
     var caught = !!drag;                                 // grabbed while it was on its way home: carry on from there
     var now = curMs();
     drag = { kind: isDisc ? 'disc' : 'ruler', node: e.currentTarget, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX,
-             left: rect.left, w: rect.width, t0: now, target: now, shown: now, moved: false, edge: 0, resting: false, restT: 0, caught: caught };
+             left: rect.left, w: isDisc ? el.orb.offsetWidth : rect.width, t0: now, target: now, shown: now, moved: false, edge: 0, resting: false, restT: 0, caught: caught };
     if (!isDisc) el.rulerW = rect.width;
     try { drag.node.setPointerCapture(e.pointerId); } catch (err) {}
   }

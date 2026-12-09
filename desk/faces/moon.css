@@ -24,6 +24,7 @@
 
 /* ── The Moon ─────────────────────────────────────────────────────────────────────────────── */
 .desk-face[data-face="moon"] .mn-stage {
+  position: relative; z-index: 2; pointer-events: none;
   --mn-orb-size: min(60cqmin, 100%);
   grid-area: 1 / 1;
   display: grid; place-items: center;
@@ -32,80 +33,92 @@
 .desk-face[data-face="moon"] .mn-orb {
   grid-area: 1 / 1;
   position: relative;
+  pointer-events: auto;
   width: var(--mn-orb-size);
   aspect-ratio: 1;
   border-radius: 50%;                               /* the focus ring follows the limb */
   opacity: 0;
   transition: opacity var(--dur-slow) var(--ease-out), --mn-tilt var(--dur-slow) var(--ease-out),
-    transform 560ms var(--ease-in-out);
+    scale 950ms cubic-bezier(.45,0,.25,1), translate 760ms var(--ease-in-out);
 }
 .desk-face[data-face="moon"] .mn.is-ready .mn-orb,
 .desk-face[data-face="moon"] .mn.is-ready .mn-orb:active { opacity: 1; }   /* pressing the Moon to drag it must not dim it */
-.desk-face[data-face="moon"] .mn.is-orbit .mn-orb { transform: translateY(-10%) scale(.58); }
-
-/* The same Moon becomes the view from Earth as the diagram fades into the facing panel. */
-.desk-face[data-face="moon"] .mn-observer {
-  position: relative; grid-area: 1 / 1;
-  width: var(--mn-orb-size); aspect-ratio: 1;
-  pointer-events: none;
+/* The disc keeps its centre through the first part of the pullback. Translation catches
+   up with the widening field only after the observer has seen the change in scale. */
+.desk-face[data-face="moon"] .mn.is-orbit .mn-orb {
+  scale: var(--far-scale, 1); translate: var(--pan-x, 0px) var(--pan-y, 0px);
+  transition-delay: 0ms, 0ms, 0ms, 270ms;
 }
-.desk-face[data-face="moon"] .mn-observer button {
-  position: absolute; inset: 76% 0 auto;
-  margin-inline: auto; width: max-content; max-width: calc(100cqw - 2 * var(--safe));
-  appearance: none; background: none; border: 0; padding: 0; min-height: 44px;
-  color: var(--ink-2); font: 400 var(--type-micro)/1.35 var(--font-ui);
-  pointer-events: auto;
+.mn.is-orbit .mn-orb::after {
+  content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: var(--hit-size); height: var(--hit-size); border-radius: 50%;
 }
-.desk-face[data-face="moon"] .mn-orbit {
-  grid-area: 1 / 2;
-  align-self: center; justify-self: center;
-  width: 100%; height: 100%; max-height: 380px; min-width: 0;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+html.desk-scrubbing .mn.is-orbit .mn-orb { transition: none; }
+.mn-space-surface {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: linear-gradient(var(--light-angle, 100deg), transparent 10%, #29313944 43%, #20262be8 65%),
+    url("../../assets/moon-surface.jpg") center / 205% 100%;
+  box-shadow: inset 0 0 14px #8f98a166; transition: opacity 420ms ease;
 }
-.desk-face[data-face="moon"] .mn-orbit-head {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+.mn.is-orbit .mn-space-surface { opacity: 1; transition-delay: 370ms; }
+.mn-orbit {
+  position: relative; grid-area: 1 / 1 / 2 / -1; min-height: 0; min-width: 0; overflow: clip;
+  pointer-events: none; visibility: hidden; transition: visibility 0s 980ms;
 }
-.desk-face[data-face="moon"] .mn-orbit-head h2 {
-  margin: 0; font: 400 var(--type-body)/1.25 var(--font-display);
+.mn.is-orbit .mn-orbit { visibility: visible; transition-delay: 0ms; }
+.mn-world {
+  position: absolute; inset: 4% 0 12%; transform-origin: var(--mx, 50%) var(--my, 50%);
+  scale: var(--close-zoom, 1); translate: calc(0px - var(--pan-x, 0px)) calc(0px - var(--pan-y, 0px)); opacity: 0;
+  transition: scale 950ms cubic-bezier(.45,0,.25,1), translate 760ms var(--ease-in-out), opacity 220ms ease;
 }
-.desk-face[data-face="moon"] .mn-orbit-close {
-  appearance: none; background: transparent; cursor: pointer;
-  border: 0; border-radius: 4px; padding: 0 4px; min-height: 44px;
-  color: var(--ink-2); font: 400 var(--type-micro)/1.25 var(--font-ui);
-  text-decoration: underline; text-underline-offset: .25em;
+.mn.is-orbit .mn-world {
+  scale: 1; translate: 0 0; opacity: 1;
+  transition-delay: 0ms, 270ms, 260ms;
+  transition-duration: 950ms, 760ms, 680ms;
 }
-.desk-face[data-face="moon"] .mn-orbit-close:focus-visible { outline: 2px solid var(--ink); }
-.desk-face[data-face="moon"] .mn-orbit-diagram {
-  width: 100%; height: 100%; display: block; min-height: 0;
-  fill: var(--ink); font: 400 15px var(--font-ui);
+.mn-orbit-track {
+  position: absolute; left: var(--ex); top: var(--ey); translate: -50% -50%;
+  width: calc(2 * var(--rx)); height: calc(2 * var(--ry)); border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--ink-2) 44%, transparent);
+  mask-image: linear-gradient(150deg, #000 15%, #0004 60%, #000 90%);
+  transition: opacity 260ms; opacity: 0;
 }
-.desk-face[data-face="moon"] .mn-orbit-track { stroke: var(--ink-3); opacity: .65; }
-.desk-face[data-face="moon"] .mn-orbit-rays { stroke: var(--gold); }
-.desk-face[data-face="moon"] .mn-orbit-sight { stroke: var(--accent); }
-.desk-face[data-face="moon"] .mn-orbit-light-label { fill: var(--ink-2); }
-.desk-face[data-face="moon"] .mn-orbit-note {
-  margin: 0; text-align: center; color: var(--ink-2); font: 400 var(--type-micro)/1.35 var(--font-ui);
+.mn.is-orbit .mn-orbit-track { opacity: 1; transition: opacity 820ms ease 490ms; }
+.mn-sun-body, .mn-earth-body {
+  position: absolute; translate: -50% -50%; aspect-ratio: 1; border-radius: 50%;
 }
-.desk-face[data-face="moon"] .mn[data-lang="zh"] :is(.mn-orbit-head h2, .mn-orbit-close, .mn-orbit-note, .mn-orbit-diagram, .mn-observer button) {
-  font-family: var(--font-zh-ui);
+.mn-sun-body {
+  width: var(--sun-size); left: 11%; top: var(--ey);
+  background: #ffdd98 url("../../assets/sun-orbit.webp") center / cover;
+  box-shadow: 0 0 1px 1px #ffe1a6, 0 0 1.8cqmin #ffbf6155, 0 0 8cqmin 3cqmin #f4a84924;
 }
-.desk-face[data-face="moon"] .mn :is(.mn-orbit, .mn-observer),
-.desk-face[data-face="moon"] .mn.is-orbit .mn-text {
-  opacity: 0; visibility: hidden;
-  transition: opacity 220ms var(--ease-out), visibility 0s linear 220ms;
+.mn-earth-body {
+  width: var(--earth-size); left: var(--ex); top: var(--ey);
+  background: url("../../assets/earth-orbit.png") center / contain no-repeat;
+  box-shadow: 0 0 1.5cqmin #85adc52c;
 }
-.desk-face[data-face="moon"] .mn .mn-text {
-  transition: opacity 280ms var(--ease-out) 100ms, visibility 0s;
+.mn-world-label {
+  position: absolute; left: 50%; top: calc(100% + 8px); translate: -50% 0; white-space: nowrap;
+  color: var(--ink-2); font: 400 var(--type-micro)/1.3 var(--font-ui); letter-spacing: .08em;
+  opacity: 0; transition: opacity 140ms;
 }
-.desk-face[data-face="moon"] .mn.is-orbit :is(.mn-orbit, .mn-observer) {
-  opacity: 1; visibility: visible;
-  transition: opacity 360ms var(--ease-out) 150ms, visibility 0s;
+.mn-world-moon-label { left: var(--mx); top: var(--my); translate: clamp(18px, 3cqmin, 28px) -50%; }
+.mn.is-orbit .mn-world-label { opacity: 1; transition: opacity 380ms ease 850ms; }
+.mn-orbit-phase, .mn-orbit-close {
+  appearance: none; background: transparent; border: 0; cursor: pointer; padding: 0 4px;
+  position: absolute; min-height: 44px; bottom: 0; opacity: 0;
+  font: 400 var(--type-micro)/1.4 var(--font-ui); color: var(--ink-2);
+  transition: opacity 160ms;
 }
-.desk-stage.no-motion .desk-face[data-face="moon"] .mn :is(.mn-orb, .mn-orbit, .mn-observer, .mn-text) {
-  transition: none;
-}
+.mn-orbit-phase { left: 0; }
+.mn-orbit-close { right: 0; text-decoration: underline; text-underline-offset: .25em; }
+.mn.is-orbit :is(.mn-orbit-phase, .mn-orbit-close) { pointer-events: auto; opacity: 1; transition: opacity 360ms ease 700ms; }
+.mn .mn-text { transition: opacity 340ms ease 520ms, visibility 0s; }
+.mn.is-orbit .mn-text { visibility: hidden; opacity: 0; transition: opacity 180ms ease, visibility 0s 180ms; }
+.mn-orbit button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.desk-stage.no-motion .mn :is(.mn-orb, .mn-text, .mn-world, .mn-world-label, .mn-orbit, .mn-orbit-track, .mn-orbit-phase, .mn-orbit-close, .mn-space-surface) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  .desk-face[data-face="moon"] .mn :is(.mn-orb, .mn-orbit, .mn-observer, .mn-text) { transition: none; }
+  .desk-face .mn :is(.mn-orb, .mn-text, .mn-world, .mn-world-label, .mn-orbit, .mn-orbit-track, .mn-orbit-phase, .mn-orbit-close, .mn-space-surface) { transition: none; }
 }
 
 .desk-face[data-face="moon"] .mn-disc {
@@ -314,7 +327,11 @@ html:not(.desk-idle) .desk-face[data-face="moon"] .mn-knob { opacity: 1; transit
     row-gap: var(--space-3);
   }
   .desk-face[data-face="moon"] .mn-stage { grid-area: 1 / 1; --mn-orb-size: min(66cqmin, 40cqh); }
-  .desk-face[data-face="moon"] .mn-orbit { grid-area: 2 / 1; }
+  .desk-face[data-face="moon"] .mn-orbit { grid-area: 1 / 1 / 3 / 2; --light-angle: 180deg; }
+  .mn-stage { --light-angle: 180deg; }
+  .mn-sun-body { left: var(--ex); top: 13%; }
+  .mn-earth-body { background: none; }
+  .mn-earth-body::before { content: ""; position: absolute; inset: 0; rotate: 90deg; background: url("../../assets/earth-orbit.png") center / contain no-repeat; }
   .desk-face[data-face="moon"] .mn-text {
     grid-area: 2 / 1;
     align-self: start; justify-self: center;

@@ -137,5 +137,16 @@
     "source_url": "https://svs.gsfc.nasa.gov/4720/",
     "details_file": "moon-surface.sources.json",
     "note": "The original NASA surface texture is lit by an illustrative teaching model, not a precise lunar ephemeris."
+  },
+  {
+    "file": "earth-orbit.png",
+    "title": "Illustrated Earth globe",
+    "source_url": "https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/",
+    "credit": "Land outlines: Natural Earth (public domain). Orthographic projection and illustrative sunlight rendered for CCChina."
+  },
+  {
+    "file": "sun-orbit.webp",
+    "title": "Illustrated solar photosphere",
+    "note": "Procedurally generated granulation and limb darkening."
   }
 ]
