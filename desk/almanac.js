@@ -626,12 +626,13 @@
     }
     var A1 = (119.75 + 131.849 * T) * RAD, A2 = (53.09 + 479264.290 * T) * RAD;
     sum += 3958 * Math.sin(A1) + 1962 * Math.sin(Lp * RAD - F) + 318 * Math.sin(A2);
-    // Ecliptic latitude, 10 largest terms of Meeus table 47.B (good to ~0.02°). Only used for illumination.
+    // Ecliptic latitude, 10 largest terms of Meeus table 47.B (good to ~0.02°). Used for illumination and the orbital view.
     var lat = 5128122 * Math.sin(F) + 280602 * Math.sin(Mp + F) + 277693 * Math.sin(Mp - F) +
       173237 * Math.sin(2 * D - F) + 55413 * Math.sin(2 * D - Mp + F) + 46271 * Math.sin(2 * D - Mp - F) +
       32573 * Math.sin(2 * D + F) + 17198 * Math.sin(2 * Mp + F) + 9266 * Math.sin(2 * D + Mp - F) +
       8822 * Math.sin(2 * Mp - F);
     moonLongitude.lastLatitude = lat / 1e6;
+    moonLongitude.lastArgument = norm360(F / RAD + sum / 1e6); // longitude from the mean ascending node
     return norm360(Lp + sum / 1e6);
   }
   /** Lit fraction of the disc at a UT Julian day, from the true angular separation (longitude AND latitude). */
@@ -750,6 +751,8 @@
     return {
       phase: elong / 360,
       elongation: elong,
+      latitude: moonLongitude.lastLatitude,
+      argumentOfLatitude: moonLongitude.lastArgument,
       illumination: illum,
       illuminationPct: pct,
       ageDays: (date.getTime() - lastNew.getTime()) / DAY_MS,

@@ -139,12 +139,12 @@
     "note": "The original NASA surface texture is lit by an illustrative teaching model, not a precise lunar ephemeris."
   },
   {
-    "file": "earth-surface.webp",
+    "file": "earth-albedo.jpg",
     "title": "Blue Marble, eastern hemisphere",
     "credit": "NASA Earth Observatory / Reto Stöckli and Robert Simmon",
     "source_url": "https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/",
     "asset_url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/globe_east_2048.jpg",
-    "note": "Day and night treatments of the same satellite composite, with illustrative directional lighting."
+    "note": "Resized satellite composite. The lunar scene crops the globe and shades it for the current camera and appearance."
   },
   {
     "file": "sun-surface.webp",

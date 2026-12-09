@@ -23,6 +23,9 @@
      the full bitmap is painted once the scrub rests and the two cross-fade.
    - Language (round 4): ctx.lang 'en' | 'zh'. English keeps the Chinese term as the hero with a plain gloss;
      Chinese drops every gloss and is written on its own terms (see `langOf`, the two explain functions).
+   - Scene (round 5): tapping the Moon pulls the camera back into a fixed Sun–Earth–Moon frame (see CAM below).
+     The same disc rides its orbit; the Earth is the Blue Marble re-lit per pixel by the same kind of shading;
+     the Sun is an SDO photograph. Scrubbing walks the Moon around the orbit; "Back to Moon" returns.
    Nothing here claims libration, lunar parallax or photometry. */
 (function () {
   'use strict';
@@ -30,6 +33,10 @@
 
   var TAU = Math.PI * 2;
   var TEX_URL = new URL('../assets/moon-surface.jpg', document.baseURI).href;
+  var EARTH_URL = new URL('../assets/earth-albedo.jpg', document.baseURI).href;
+  // A side view of the Earth–Sun line, from 27° above the ecliptic north side.
+  var CAM = { sinB: Math.sin(27 * TAU / 360), cosB: Math.cos(27 * TAU / 360) };
+  var cameraMix = 0, cameraFrame = 0;
   // Device pixels across the disc. The 1k texture has nothing more to give beyond ~1400; phones, tablets and
   // small machines get a lighter bitmap.
   var LIGHT_DEVICE = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.hardwareConcurrency || 8) <= 4;
@@ -168,8 +175,15 @@
     if (!img || img.width !== S) img = frames[fk] = new ImageData(S, S); else img.data.fill(0);
     var out = img.data;
     var E = TAU * phase, lx = Math.sin(E), lz = -Math.cos(E);
+    // Rotate the viewing angle from Earth's to quadrature as the same disc recedes.
+    // Sunlight is parallel across the Earth–Moon system at this scale.
+    if (cameraMix) {
+      var polar = Math.acos(lz) * (1 - cameraMix) + Math.PI / 2 * cameraMix;
+      lz = Math.cos(polar);
+      lx = (phase < 0.5 ? 1 : -1) * Math.sin(polar);
+    }
     var lxx = lightDir ? Math.abs(lx) * lightDir.x : lx, lyy = lightDir ? Math.abs(lx) * lightDir.y : 0;
-    var illum = (1 - Math.cos(E)) / 2;
+    var illum = (1 + lz) / 2;
     var c = S / 2, R = D / 2 - 1.5;
     // Earthshine: the dark limb glows by the light of a nearly full Earth — only worth showing near new moon.
     var earth = night ? 0.09 * Math.pow(1 - illum, 5) : 0;   // gone by first quarter, as to the eye
@@ -328,19 +342,39 @@
     return node;
   }
 
+  var SVG_NS = 'http://www.w3.org/2000/svg';
   function buildOrbit() {
     var panel = h('section', 'mn-orbit');
     panel.id = 'mn-orbit-view';
     panel.inert = true;
     el.world = h('div', 'mn-world');
-    el.world.setAttribute('aria-hidden', 'true');
-    var track = h('div', 'mn-orbit-track');
-    el.sun = h('div', 'mn-sun-body');
-    el.earth = h('div', 'mn-earth-body');
-    el.world.append(track, el.sun, el.earth);
+    el.orbitPath = document.createElementNS(SVG_NS, 'svg');
+    el.orbitPath.setAttribute('class', 'mn-orbit-path');
+    el.orbitPath.setAttribute('aria-hidden', 'true');
+    el.pathFar = document.createElementNS(SVG_NS, 'path');
+    el.pathFar.setAttribute('class', 'is-far');
+    el.pathNear = document.createElementNS(SVG_NS, 'path');
+    el.pathNear.setAttribute('class', 'is-near');
+    [el.pathFar, el.pathNear].forEach(function (p) {
+      p.setAttribute('fill', 'none');
+      p.setAttribute('stroke', 'currentColor');
+      p.setAttribute('vector-effect', 'non-scaling-stroke');
+      el.orbitPath.append(p);
+    });
+    el.sun = h('button', 'mn-sun');
+    el.sun.type = 'button';
+    el.sun.setAttribute('data-explain', 'sun');
+    el.sun.append(h('span', 'mn-sun-face'));
+    el.earth = h('button', 'mn-earth');
+    el.earth.type = 'button';
+    el.earth.setAttribute('data-explain', 'earth');
+    el.earthFace = h('canvas', 'mn-earth-face');
+    el.earthFace.setAttribute('aria-hidden', 'true');
+    el.earth.append(el.earthFace);
+    el.world.append(el.orbitPath, el.sun, el.earth);
     el.observerLabel = h('button', 'mn-orbit-phase');
     el.observerLabel.type = 'button';
-    el.observerLabel.setAttribute('data-explain', 'disc');
+    el.observerLabel.setAttribute('data-explain', 'scene');
     el.orbitClose = h('button', 'mn-orbit-close');
     el.orbitClose.type = 'button';
     el.orbitClose.addEventListener('click', function () { setOrbit(false); el.orb.focus({ preventScroll: true }); });
@@ -348,12 +382,34 @@
     return panel;
   }
 
-  function setOrbit(open) {
+  function moveCamera(open, instant) {
+    cancelAnimationFrame(cameraFrame);
+    cameraFrame = 0;
+    var start = cameraMix, target = open ? 1 : 0;
+    if (instant || lastCtx.reducedMotion || start === target) {
+      cameraMix = target;
+      paint(false);
+      return;
+    }
+    var began = performance.now(), lastDraw = 0;
+    function frame(now) {
+      var t = Math.min(1, (now - began) / 950);
+      if (t === 1 || now - lastDraw >= 32) {
+        cameraMix = start + (target - start) * t * t * (3 - 2 * t);
+        if (t === 1) cameraFrame = 0;
+        paint(false);
+        lastDraw = now;
+      }
+      if (t < 1) cameraFrame = requestAnimationFrame(frame);
+    }
+    cameraFrame = requestAnimationFrame(frame);
+  }
+
+  function setOrbit(open, instant) {
     if (el.orb.getAttribute('aria-expanded') === String(open)) return;
     if (open && state && lastCtx) {
-      el.cameraLight = el.discLight;
       measureOrbit();
-      updateOrbit(state.phase);
+      updateOrbit(state.moon);
       // Resolve the close-up camera before starting (or reversing) the transition.
       el.world.getBoundingClientRect();
     }
@@ -361,53 +417,175 @@
     el.orb.setAttribute('aria-expanded', String(open));
     el.orbit.inert = !open;
     el.text.inert = open;
-    if (lastCtx) update(lastCtx);
+    if (lastCtx) { update(lastCtx); moveCamera(open, instant); }
   }
 
-  // Measure the resting layout, never the animated bounds of the Moon.
+  function clampN(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+  // Measure the resting layout, never the animated bounds of the Moon. The frame is fixed: Earth right of
+  // centre, Sun just outside the left edge. The orbit and controls fit inside the available area.
   function measureOrbit() {
-    var width = el.world.clientWidth, height = el.world.clientHeight;
-    if (!width || !height || !el.orb.offsetWidth) return;
-    // Frame both new bodies along the bright limb we saw before pulling back.
-    // Keep the camera axis stable while the date is scrubbed.
-    var u = el.cameraLight || { x: -1, y: 0 };
-    var halfSpan = Math.min(width / (2 * Math.max(.001, Math.abs(u.x))), height / (2 * Math.max(.001, Math.abs(u.y))));
-    var cross = Math.min(width, height), radius = Math.min(halfSpan * .44, cross * .34);
-    var sideSpan = Math.min(width / (2 * Math.max(.001, Math.abs(u.y))), height / (2 * Math.max(.001, Math.abs(u.x))));
-    var depth = Math.min(sideSpan * .55, radius * 1.65);
-    var earthX = width / 2 - u.x * halfSpan * .28, earthY = height / 2 - u.y * halfSpan * .28;
-    var sunSize = Math.min(halfSpan * .66, cross * .59);
-    var sunReach = Math.min((width - sunSize - 12) / (2 * Math.max(.001, Math.abs(u.x))),
-      (height - sunSize - 12) / (2 * Math.max(.001, Math.abs(u.y))));
-    var moonSize = Math.max(38, Math.min(142, radius * .62));
-    el.geometry = { axis: u, radius: radius, depth: depth, x: earthX, y: earthY,
+    var w = el.world.clientWidth, hgt = el.world.clientHeight, orbW = el.orb.offsetWidth;
+    if (!w || !hgt || !orbW) return;
+    var key = w + 'x' + hgt + 'x' + orbW;
+    if (el.geometry && el.geometry.key === key) { paintEarthIfNeeded(); return; }
+    var portrait = hgt > w;
+    var ex = w * (portrait ? 0.56 : 0.58), ey = hgt * (portrait ? 0.58 : 0.50);
+    // The field stops part-way across the photosphere. A broad limb at the edge gives
+    // the sunlight a source while leaving the whole Earth–Moon orbit in the frame.
+    var cap = w * (portrait ? 0.17 : 0.105);
+    var halfChord = hgt * 0.48;
+    var sunR = portrait ? w * 0.61 : Math.min(hgt * 0.64, (halfChord * halfChord + cap * cap) / (2 * cap));
+    var sx = -el.orbit.offsetLeft - sunR + cap;
+    var sy = hgt * (portrait ? 0.17 : 0.49);
+    var span = Math.hypot(ex - sx, ey - sy), ux = (ex - sx) / span, uy = (ey - sy) / span;
+    // Bound the projected orbit, including its inclination and the Moon's radius.
+    var extentX = Math.hypot(ux, uy * 0.54) + 0.10;
+    var extentY = Math.hypot(uy, ux * 0.54) + 0.10;
+    var R = Math.min((Math.min(ex, w - ex) - 8) / extentX,
+      (Math.min(ey, hgt - ey) - 8) / extentY, (span - sunR - 18) / 1.10);
+    var earthD = clampN(R * 0.49, 38, 210);
+    var moonD = clampN(earthD * 0.30, 21, 68);
+    el.geometry = { key: key, ex: ex, ey: ey, R: R, ux: ux, uy: uy, earthD: earthD,
+      moonScale: moonD / orbW,
       originX: el.stage.offsetLeft + el.stage.clientWidth / 2 - el.orbit.offsetLeft - el.world.offsetLeft,
       originY: el.stage.offsetTop + el.stage.clientHeight / 2 - el.orbit.offsetTop - el.world.offsetTop };
     var css = el.world.style;
-    css.setProperty('--ex', earthX + 'px'); css.setProperty('--ey', earthY + 'px');
-    css.setProperty('--rx', radius + 'px');
-    css.setProperty('--ry', depth + 'px');
-    css.setProperty('--earth-size', Math.max(56, Math.min(215, radius * .95)) + 'px');
-    css.setProperty('--sun-size', sunSize + 'px');
-    css.setProperty('--sx', (width / 2 + u.x * sunReach) + 'px');
-    css.setProperty('--sy', (height / 2 + u.y * sunReach) + 'px');
-    css.setProperty('--axis-angle', Math.atan2(-u.y, -u.x) + 'rad');
-    var scale = moonSize / el.orb.offsetWidth;
-    el.world.style.setProperty('--close-zoom', 1 / scale);
-    el.orb.style.setProperty('--far-scale', scale);
-    el.orb.style.setProperty('--hit-size', Math.max(44 / scale, el.orb.offsetWidth) + 'px');
+    css.setProperty('--ex', ex + 'px'); css.setProperty('--ey', ey + 'px');
+    css.setProperty('--sx', sx + 'px'); css.setProperty('--sy', sy + 'px');
+    css.setProperty('--sun-size', (2 * sunR) + 'px');
+    css.setProperty('--earth-size', earthD + 'px');
+    el.orb.style.setProperty('--hit-size', Math.max(44 / el.geometry.moonScale, orbW) + 'px');
+    paintEarthIfNeeded();
   }
 
-  function updateOrbit(phase) {
+  function projectMoon(g, angle, latitude) {
+    var along = Math.cos(latitude), height = Math.sin(latitude), cross = along * Math.sin(angle);
+    var a = -g.R * along * Math.cos(angle), b = g.R * (cross * CAM.sinB - height * CAM.cosB);
+    return {
+      x: g.ex + a * g.ux - b * g.uy,
+      y: g.ey + a * g.uy + b * g.ux,
+      depth: cross * CAM.cosB + height * CAM.sinB
+    };
+  }
+
+  function updateOrbit(moon) {
     var g = el.geometry;
     if (!g) return;
-    var forward = Math.cos(phase * TAU) * g.radius, side = Math.sin(phase * TAU) * g.depth;
-    var x = g.x + forward * g.axis.x + side * g.axis.y, y = g.y + forward * g.axis.y - side * g.axis.x;
-    el.world.style.setProperty('--mx', x.toFixed(2) + 'px');
-    el.world.style.setProperty('--my', y.toFixed(2) + 'px');
+    var rad = TAU / 360;
+    var angle = moon.phase * TAU;
+    var node = angle - moon.argumentOfLatitude * rad;
+    var pathKey = Math.round(node / rad);
+    if (g.pathKey !== pathKey) {
+      g.pathKey = pathKey;
+      el.orbitPath.setAttribute('viewBox', '0 0 ' + el.world.clientWidth + ' ' + el.world.clientHeight);
+      var near = '', far = '', prev = null;
+      for (var i = 0; i <= 96; i++) {
+        var th = i * TAU / 96;
+        var lat = Math.atan(Math.tan(5.145 * rad) * Math.sin(th - node));
+        var pt = projectMoon(g, th, lat);
+        var coords = pt.x.toFixed(1) + ' ' + pt.y.toFixed(1);
+        if (prev) {
+          var seg = 'M' + prev + 'L' + coords;
+          if (pt.depth >= 0) near += seg; else far += seg;
+        }
+        prev = coords;
+      }
+      el.pathNear.setAttribute('d', near);
+      el.pathFar.setAttribute('d', far);
+    }
+    var pos = projectMoon(g, angle, moon.latitude * rad);
+    var x = pos.x, y = pos.y, depth = pos.depth;
+    var scale = g.moonScale * (1 + 0.13 * depth);             // the only perspective: the near Moon a touch larger
+    var css = el.world.style;
+    css.setProperty('--mx', x.toFixed(2) + 'px');
+    css.setProperty('--my', y.toFixed(2) + 'px');
+    css.setProperty('--close-zoom', (1 / scale).toFixed(4));
+    el.orb.style.setProperty('--far-scale', scale.toFixed(4));
     el.wrap.style.setProperty('--pan-x', (x - g.originX).toFixed(2) + 'px');
     el.wrap.style.setProperty('--pan-y', (y - g.originY).toFixed(2) + 'px');
+  }
 
+  // ── The Earth, shaded like the Moon ─────────────────────────────────────────────────────────
+  // The Blue Marble disc is re-lit per pixel from the same Sun as the Moon. By night the dark side simply is the paper, as on the Moon;
+  // by day the lit side is the toned photograph and the unlit limb closes the circle as a soft hairline.
+  var earthImg = null, earthState = 'idle', earthKey = '';
+  function paintEarthIfNeeded() {
+    if (!root || !el.earthFace || !el.geometry || earthState === 'loading') return;
+    if (earthState === 'idle') {
+      earthState = 'loading';
+      var image = new Image();
+      image.onload = function () { earthImg = image; earthState = 'ready'; paintEarthIfNeeded(); };
+      image.onerror = function () { earthState = 'failed'; paintEarthIfNeeded(); };
+      image.src = EARTH_URL;
+      return;
+    }
+    var mode = state ? modeOf() : 'night';
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var D = Math.max(24, Math.round(el.geometry.earthD * dpr));
+    var key = el.geometry.key + '|' + D + '|' + mode + '|' + earthState;
+    if (earthKey === key) return;
+    earthKey = key;
+    var alb = null;
+    if (earthImg) {
+      try {
+        var off = document.createElement('canvas');
+        off.width = D; off.height = D;
+        var og = off.getContext('2d', { willReadFrequently: true });
+        // The Blue Marble frame includes black space. Sample only the measured globe.
+        var unit = earthImg.naturalWidth / 2048;
+        og.drawImage(earthImg, 109 * unit, 112 * unit, 1822 * unit, 1822 * unit, 0, 0, D, D);
+        alb = og.getImageData(0, 0, D, D).data;
+      } catch (e) { alb = null; }
+    }
+    var cv = el.earthFace;
+    if (cv.width !== D) { cv.width = D; cv.height = D; }
+    var g2 = cv.getContext('2d');
+    var img2 = g2.createImageData(D, D), out = img2.data;
+    var cx = D / 2, Rp = D / 2 - 1;
+    var lx = -el.geometry.ux, ly = el.geometry.uy;  // the same parallel light that reaches the Moon
+    var soft = Math.max(0.07, 2.5 / Rp);
+    var night = mode !== 'day';
+    var FLAT = night ? [96, 117, 136] : [116, 125, 131];  // a plain sea-grey sphere if the photo never arrives
+    for (var Y = 0; Y < D; Y++) {
+      var ny = (cx - (Y + 0.5)) / Rp;
+      for (var X = 0; X < D; X++) {
+        var nx = ((X + 0.5) - cx) / Rp, r2 = nx * nx + ny * ny;
+        if (r2 > 1.06) continue;
+        var r = Math.sqrt(r2);
+        var cov = (1 - r) * Rp + 0.5; if (cov > 1) cov = 1; else if (cov < 0) cov = 0;
+        var p4 = (Y * D + X) * 4;
+        var mu0 = nx * lx + ny * ly;
+        var edge = (mu0 + soft) / (2 * soft); edge = edge < 0 ? 0 : edge > 1 ? 1 : edge; edge = edge * edge * (3 - 2 * edge);
+        var t = mu0 > 0 ? mu0 : 0;
+        var ar = alb ? alb[p4] : FLAT[0], ag = alb ? alb[p4 + 1] : FLAT[1], ab2 = alb ? alb[p4 + 2] : FLAT[2];
+        if (night) {
+          var an = (0.07 + 0.93 * edge) * cov;
+          if (an <= 0.004) continue;
+          var f = 0.26 + 0.74 * Math.sqrt(t);
+          out[p4] = ar * f; out[p4 + 1] = ag * f; out[p4 + 2] = ab2 * f;
+          out[p4 + 3] = 255 * an;
+        } else {
+          var dl = Math.abs((r - 1) * Rp + 0.8);
+          var line = 1 - dl / 2.2; line = line < 0 ? 0 : line; line = line * line * (3 - 2 * line);
+          var aLine = line * 0.3 * (1 - edge);
+          var aW = edge * 0.95 * cov;
+          var sum = aW + aLine;
+          if (sum <= 0.004) continue;
+          var luminance = 0.26 * ar + 0.64 * ag + 0.10 * ab2;
+          ar = 116 + 0.50 * luminance + 0.10 * ar;
+          ag = 117 + 0.50 * luminance + 0.10 * ag;
+          ab2 = 116 + 0.50 * luminance + 0.10 * ab2;
+          var f2 = 0.92 + 0.08 * Math.sqrt(t);
+          out[p4] = (ar * f2 * aW + DAY_LINE[0] * aLine) / sum;
+          out[p4 + 1] = (ag * f2 * aW + DAY_LINE[1] * aLine) / sum;
+          out[p4 + 2] = (ab2 * f2 * aW + DAY_LINE[2] * aLine) / sum;
+          var aa = aW + aLine * (1 - aW);
+          out[p4 + 3] = 255 * (aa > 1 ? 1 : aa);
+        }
+      }
+    }
+    g2.putImageData(img2, 0, 0);
   }
 
   function build(r) {
@@ -565,6 +743,8 @@
   function discPixels() {
     var css = el.orb.clientWidth;
     if (!css) return 0;
+    if (cameraFrame) return Math.min(256, Math.round(css));
+    if (cameraMix === 1 && el.geometry) css *= el.geometry.moonScale * 1.14;
     var dpr = Math.min(window.devicePixelRatio || 1, 3);
     return Math.max(64, Math.min(MAX_DISC_PX, Math.round(css * dpr)));
   }
@@ -576,7 +756,7 @@
     var D = discPixels();
     if (!D) return;
     var mode = modeOf(), phase = exactPhase != null ? exactPhase : state.phaseQ;
-    var key = D + '|' + phase + '|' + texState + '|' + state.chi;
+    var key = D + '|' + phase + '|' + texState + '|' + state.chi + '|' + cameraMix.toFixed(3);
     if (!force && rendered[mode] === key) return;
     shade(mode === 'day' ? el.day : el.night, D, projectAlbedo(D, 'full'), phase, mode, 'full');
     rendered[mode] = key;
@@ -666,7 +846,8 @@
       setAttr(el.ruler, 'aria-label', zhUi ? '农历日期' : 'Day of the lunar month');
       setAttr(el.orbit, 'aria-label', zhUi ? '日地月空间视图，大小与距离未按比例' : 'Sun, Earth and Moon. Sizes and distances not to scale.');
       setText(el.orbitClose, zhUi ? '返回月面' : 'Back to Moon');
-
+      setAttr(el.sun, 'aria-label', zhUi ? '太阳：这是什么？' : 'The Sun: what is this?');
+      setAttr(el.earth, 'aria-label', zhUi ? '地球：这是什么？' : 'The Earth: what is this?');
     }
     var south = ctx.location && ctx.location.lat < 0;
     var sky = skyFor(ctx);
@@ -680,7 +861,7 @@
     // While a gesture runs the disc has its own, continuous clock (see "Scrub gestures").
     var md = m;
     if (scrubbing && discMs != null) { try { md = A.moon(new Date(discMs)) || m; } catch (e) { md = m; } }
-    state = { phase: md.phase, phaseQ: phaseQ, appearance: ctx.appearance, south: south, chi: sky ? Math.round(sky.brightLimb) : -1 };
+    state = { moon: md, phase: md.phase, phaseQ: phaseQ, appearance: ctx.appearance, south: south, chi: sky ? Math.round(sky.brightLimb) : -1 };
     // The Sun's direction in the disc's own (north-up, east-left) frame; the CSS turn below then puts the zenith up.
     lightDir = sky ? { x: -Math.sin(state.chi * TAU / 360), y: Math.cos(state.chi * TAU / 360) } : null;
 
@@ -705,8 +886,9 @@
     var orbitOpen = el.wrap.classList.contains('is-orbit');
     if (orbitOpen && !scrubbing) measureOrbit();
     if (orbitOpen) {
-      updateOrbit(md.phase);
-      setText(el.observerLabel, (zhUi ? '地球上看 · ' + m.nameZh : 'From Earth · ' + m.nameEn) + ' · ' + pct + '%');
+      updateOrbit(md);
+      paintEarthIfNeeded();
+      setText(el.observerLabel, (zhUi ? '从地球上看 · ' + m.nameZh : 'From Earth · ' + m.nameEn) + ' · ' + pct + '%');
     }
     var ev = nextEvent(ctx.now, m), s = ev ? nextParts(ev, lang) : null;
     if (s) {
@@ -738,7 +920,7 @@
     if (el.ruler.classList.contains('is-scrubbing') !== scrubbing) el.ruler.classList.toggle('is-scrubbing', scrubbing);
 
     if (zhUi) {
-      setAttr(el.orb, 'aria-label', '月亮：' + m.nameZh + '，亮面 ' + pct + '%。' + (orbitOpen ? '返回月面' : '展开日地月示意'));
+      setAttr(el.orb, 'aria-label', '月亮：' + m.nameZh + '，亮面 ' + pct + '%。' + (orbitOpen ? '返回月面' : '拉远看日地月'));
       setAttr(el.title, 'aria-label', (ld ? '农历' + ld.label : m.nameZh) + '：这是什么？');
       setAttr(el.phase, 'aria-label', '月相 ' + m.nameZh + '：这是什么？');
       setAttr(el.pct, 'aria-label', '亮面 ' + pct + '%：这是什么？');
@@ -757,8 +939,17 @@
     // While time is being dragged the turn is held: from one day to the next at the same hour the Moon is now up,
     // now down, now near the zenith, and following that made the disc spin and shake under the finger. Only the
     // light moves during a scrub; the true tilt comes back when time does.
-    var tilt = sky ? sky.tilt : (south ? 180 : 0);
-    if (scrubbing && last.tilt != null) tilt = last.tilt;
+    var tilt;
+    if (orbitOpen && el.geometry) {
+      // In the scene the disc is rolled out of the observer's sky into the fixed frame: whatever the bitmap's
+      // internal light axis, the lit edge must end up pointing at the Sun over on the left. (Screen light
+      // direction for a turn tr is at angle tr − φ, φ being the bitmap light angle; solve for tr.)
+      var phi = Math.atan2(lightDir ? lightDir.y : 0, lightDir ? lightDir.x : (md.phase < 0.5 ? 1 : -1));
+      tilt = (Math.atan2(-el.geometry.uy, -el.geometry.ux) + phi) * 360 / TAU;
+    } else {
+      tilt = sky ? sky.tilt : (south ? 180 : 0);
+      if (scrubbing && last.tilt != null) tilt = last.tilt;
+    }
     if (last.tilt != null) tilt += 360 * Math.round((last.tilt - tilt) / 360);
     if (last.tilt !== tilt) { last.tilt = tilt; el.orb.style.setProperty('--mn-tilt', tilt.toFixed(1) + 'deg'); }
     var illum = md.illumination;
@@ -766,7 +957,6 @@
     var lean = Math.abs(Math.sin(TAU * md.phase)) * (1 - illum);
     var ldx = lightDir ? lightDir.x : (md.phase < 0.5 ? 1 : -1), ldy = lightDir ? lightDir.y : 0, tr = tilt * TAU / 360;
     var hx = ldx * Math.cos(tr) + ldy * Math.sin(tr), hy = -ldx * Math.sin(tr) + ldy * Math.cos(tr);   // on screen, y up
-    el.discLight = { x: hx, y: -hy };
     var ho = (0.12 + 0.88 * Math.pow(illum, 0.7)).toFixed(scrubbing ? 2 : 3), ht = 'translate(' + (lean * hx * 36).toFixed(1) + '%,' + (-lean * hy * 36).toFixed(1) + '%)';
     if (last.ho !== ho) { last.ho = ho; el.halo.style.opacity = ho; }
     if (last.ht !== ht) { last.ht = ht; el.halo.style.transform = ht; }
@@ -1149,6 +1339,60 @@
         ])
       };
     }
+    if (key === 'scene') {
+      return {
+        eyebrow: '日 · 地 · 月',
+        titleZh: '月相从哪里来', titleEn: '',
+        lead: '太阳在画面左侧，地球和月亮各有朝着它的一半是亮的。月亮此刻就在轨道上那一点：从地球看去，亮面占 ' + pct + '%，所以是' + m.nameZh + '。',
+        body: [
+          '月相不是地球的影子遮出来的。月亮绕地球一圈，走到地球和太阳之间，亮面背着我们，是朔；走到背后，亮面正对我们，是望；在侧面，就见半月。',
+          '月亮走的白道和太阳走的黄道之间约有 5.1° 的夹角，朔时月亮通常从日地连线的上方或下方经过。正因如此，大多数的朔并没有日食，大多数的望也没有月食；只有朔或望恰好落在两道的交点附近，才会有食。',
+          '大小和距离都没有按比例画。横向拖动月亮或下方的日尺，看它走完一个月；点「返回月面」收回。'
+        ],
+        facts: [
+          { label: '此刻', value: m.nameZh + ' · ' + pct + '%' },
+          { label: '白道对黄道', value: '约 5.1°' },
+          { label: '朔望月', value: '约 29.53 天' },
+          { label: '地月平均距离', value: '约 38.4 万公里' }
+        ],
+        source: NASA_PHASES_ZH
+      };
+    }
+    if (key === 'sun') {
+      return {
+        eyebrow: '太阳',
+        titleZh: '太阳', titleEn: '',
+        lead: '月光就是月面反射的太阳光。这一屏里，地球的昼半球、月亮的亮面，都朝着左边的太阳——对上这一条，月相就说通了。',
+        body: [
+          '这张日面是 NASA 太阳动力学天文台（SDO）拍摄的照片：边缘比中心暗一圈，叫临边昏暗；日面上偶尔可见的暗点是黑子。',
+          '日地距离约 1.5 亿公里，差不多是地月距离的四百倍。为了同屏看清，这里把它拉到了近旁。'
+        ],
+        facts: [
+          { label: '日地距离', value: '约 1.5 亿公里' },
+          { label: '直径', value: '约为地球的 109 倍' },
+          { label: '影像', value: 'NASA SDO/HMI' }
+        ],
+        source: { name: 'NASA · 太阳动力学天文台（英文）', url: 'https://sdo.gsfc.nasa.gov/' }
+      };
+    }
+    if (key === 'earth') {
+      return {
+        eyebrow: '地球',
+        titleZh: '地球', titleEn: '',
+        lead: '你就站在这颗球上看月亮。它朝太阳的一面是白天，背着的一面是黑夜——和月亮的亮暗，是同一个道理。',
+        body: [
+          '影像是 NASA 的卫星合成图「蓝色弹珠」，这里按画面左侧的太阳重新打光：向日的一半亮着，背日的一半隐进夜色。',
+          '月亮绕地球一圈约 27.3 天；但地球自己也在绕太阳走，月亮要再回到太阳的方向，从这次朔到下次朔是 29.53 天——农历的一个月，就是这个周期。'
+        ],
+        facts: [
+          { label: '地月平均距离', value: '约 38.4 万公里' },
+          { label: '恒星月', value: '约 27.3 天' },
+          { label: '朔望月', value: '约 29.53 天' },
+          { label: '影像', value: 'NASA Blue Marble' }
+        ],
+        source: { name: 'NASA · Blue Marble（英文）', url: 'https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/' }
+      };
+    }
     return null;
   }
 
@@ -1306,6 +1550,60 @@
         facts: f3
       };
     }
+    if (key === 'scene') {
+      return {
+        eyebrow: 'Sun · Earth · Moon',
+        titleZh: '日 · 地 · 月', titleEn: 'Where the phase comes from',
+        lead: 'The Sun, over on the left, lights one half of the Earth and one half of the Moon. The Moon stands at that point of its orbit: from Earth we see ' + pct + '% of its disc in sunlight — ' + m.nameEn.toLowerCase() + '.',
+        body: [
+          'A phase is not the Earth’s shadow. As the Moon circles the Earth we simply see its lit half from a changing angle: between Earth and Sun it is new, opposite the Sun it is full, side-on it is a half moon.',
+          'The Moon’s orbit is tilted about 5.1° against the Earth’s path around the Sun, so at new moon it usually passes above or below the Earth–Sun line — which is why most months bring no eclipse at all.',
+          'Sizes and distances are not to scale. Drag the Moon, or the ruler of days below, to walk it around its orbit; “Back to Moon” returns to the close view.'
+        ],
+        facts: [
+          { label: 'Now', value: m.nameEn + ' · ' + pct + '%', valueZh: m.nameZh },
+          { label: 'Orbit tilt', value: 'about 5.1°' },
+          { label: 'New moon to new moon', value: 'about 29.53 days', valueZh: '朔望月' },
+          { label: 'Earth–Moon distance', value: 'about 384,400 km on average' }
+        ],
+        source: NASA_PHASES
+      };
+    }
+    if (key === 'sun') {
+      return {
+        eyebrow: 'The Sun',
+        titleZh: '日', titleEn: 'The Sun',
+        lead: 'Moonlight is sunlight, reflected. Everything in this view agrees on one thing: the Earth’s day side and the Moon’s lit side both face the Sun on the left.',
+        body: [
+          'The disc is a photograph of the Sun’s surface by NASA’s Solar Dynamics Observatory — darker towards the rim (limb darkening), with the occasional sunspot.',
+          'The real Sun is about 150 million kilometres away, near four hundred times the distance to the Moon; it is brought close here so all three fit on one screen.'
+        ],
+        facts: [
+          { label: 'Distance', value: 'about 150 million km (1 au)' },
+          { label: 'Diameter', value: 'about 109 Earths' },
+          { label: 'Image', value: 'NASA SDO/HMI' }
+        ],
+        source: { name: 'NASA — Solar Dynamics Observatory', url: 'https://sdo.gsfc.nasa.gov/' }
+      };
+    }
+    if (key === 'earth') {
+      return {
+        eyebrow: 'The Earth',
+        titleZh: '地球', titleEn: 'The Earth',
+        lead: 'This is where you stand watching the Moon. The half facing the Sun has daylight; the half turned away has night — the same rule that shapes the Moon’s phases.',
+        body: [
+          'The image is NASA’s Blue Marble satellite composite, lit here from the Sun on the left: the sunward half shows, the far half falls into night.',
+          'The Moon circles the Earth in about 27.3 days; because the Earth is meanwhile moving around the Sun, catching the Sun’s direction again — new moon to new moon — takes 29.53 days. That cycle is the Chinese month.'
+        ],
+        facts: [
+          { label: 'Earth–Moon distance', value: 'about 384,400 km on average' },
+          { label: 'One orbit (sidereal)', value: 'about 27.3 days' },
+          { label: 'New moon to new moon', value: 'about 29.53 days', valueZh: '朔望月' },
+          { label: 'Image', value: 'NASA Blue Marble' }
+        ],
+        source: { name: 'NASA — The Blue Marble', url: 'https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/' }
+      };
+    }
     return null;
   }
 
@@ -1324,7 +1622,7 @@
     title: { zh: '月', en: 'Tonight’s Moon' },
     mount: function (r) {
       root = r; el = {}; last = {}; rendered = { day: '', night: '' }; state = null; textureAsked = false; lastCtx = null;
-      fast.on = false; fast.fullPhase = -1; drag = null; discMs = null;
+      fast.on = false; fast.fullPhase = -1; drag = null; discMs = null; earthKey = '';
       build(r);
       bindScrub(el.orb); bindScrub(el.ruler);
       r.addEventListener('pointerdown', onDown, { passive: true });
@@ -1339,9 +1637,11 @@
       // Leaving the face mid-gesture: drop it (the shell has already put time back).
       if (follow.raf) { cancelAnimationFrame(follow.raf); follow.raf = 0; }
       clearInterval(keep); keep = 0; clearTimeout(detent); detent = 0; drag = null; discMs = null;
-      if (root) setOrbit(false);
+      if (root) setOrbit(false, true);
+      cancelAnimationFrame(cameraFrame); cameraFrame = 0; cameraMix = 0;
     },
     unmount: function () {
+      cancelAnimationFrame(cameraFrame); cameraFrame = 0; cameraMix = 0;
       clearTimeout(paintTimer); clearTimeout(restTimer); clearTimeout(settleTimer); clearInterval(keep);
       paintTimer = restTimer = settleTimer = keep = 0; clearTimeout(detent); detent = 0; pointerDown = false; drag = null; discMs = null;
       if (follow.raf) { cancelAnimationFrame(follow.raf); follow.raf = 0; }

@@ -53,9 +53,15 @@
   content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%;
   width: var(--hit-size); height: var(--hit-size); border-radius: 50%;
 }
+/* Occlude the orbit behind the unlit hemisphere. The same canvas still draws the lit surface. */
+.mn-orb::before {
+  content: ""; position: absolute; inset: 0.5%; border-radius: inherit;
+  background: var(--paper); pointer-events: none; opacity: 0; transition: opacity 550ms ease;
+}
+.mn.is-orbit .mn-orb::before { opacity: 1; }
 html.desk-scrubbing .mn.is-orbit .mn-orb { transition: none; }
 .mn-orbit {
-  position: relative; grid-area: 1 / 1 / 2 / -1; min-height: 0; min-width: 0; overflow: clip;
+  position: relative; grid-area: 1 / 1 / 2 / -1; min-height: 0; min-width: 0; overflow: visible;
   pointer-events: none; visibility: hidden; transition: visibility 0s 980ms;
 }
 .mn.is-orbit .mn-orbit { visibility: visible; transition-delay: 0ms; }
@@ -69,29 +75,43 @@ html.desk-scrubbing .mn.is-orbit .mn-orb { transition: none; }
   transition-delay: 0ms, 270ms, 260ms;
   transition-duration: 950ms, 760ms, 680ms;
 }
-.mn-orbit-track {
-  position: absolute; left: var(--ex); top: var(--ey); translate: -50% -50%;
-  rotate: var(--axis-angle); width: calc(2 * var(--rx)); height: calc(2 * var(--ry)); border-radius: 50%;
-  border: 1px solid var(--ink-3);
-  mask-image: linear-gradient(135deg, transparent 20%, #000 55%, transparent 90%);
+/* The orbit, as the camera sees it: one inclined circle, the near half a shade firmer than the far. */
+.mn-orbit-path {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  color: var(--ink-3);
+  mask-image: radial-gradient(ellipse 68% 95% at var(--mx) var(--my), #000 8%, #0008 54%, transparent 100%);
   opacity: 0; transition: opacity 600ms ease;
 }
-.mn.is-orbit .mn-orbit-track { opacity: .12; transition-delay: 600ms; }
-.desk-scrubbing .mn.is-orbit .mn-orbit-track { opacity: .4; transition-delay: 0ms; }
-.mn-sun-body, .mn-earth-body {
-  position: absolute; translate: -50% -50%; aspect-ratio: 1; border-radius: 50%;
-  background-size: 200% 100%; background-position: left center;
+.mn.is-orbit .mn-orbit-path { opacity: .6; transition-delay: 550ms; }
+.desk-scrubbing .mn.is-orbit .mn-orbit-path { opacity: 1; mask-image: none; transition-delay: 0ms; }
+.mn-orbit-path .is-near { stroke-opacity: .32; }
+.mn-orbit-path .is-far { stroke-opacity: .15; }
+/* The Sun and the Earth are buttons (they explain themselves), their faces drawn inside. */
+.mn-sun, .mn-earth {
+  appearance: none; background: transparent; border: 0; padding: 0; margin: 0; cursor: pointer;
+  position: absolute; translate: -50% -50%; border-radius: 50%;
 }
-[data-appearance="day"] :is(.mn-sun-body, .mn-earth-body) { background-position: right center; }
-.mn-sun-body {
-  width: var(--sun-size); left: var(--sx); top: var(--sy);
+.mn-sun { left: var(--sx); top: var(--sy); width: var(--sun-size); height: var(--sun-size); }
+.mn-earth { left: var(--ex); top: var(--ey); width: var(--earth-size); height: var(--earth-size); }
+.mn-sun::after, .mn-earth::after {
+  content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: max(100%, 44px); height: max(100%, 44px); border-radius: 50%;
+}
+.mn-earth-face { filter: saturate(.60); }
+.mn-sun-face, .mn-earth-face {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 50%;
+}
+.mn-sun-face {
+  filter: saturate(.72);
   background-image: url("../../assets/sun-surface.webp");
-  box-shadow: 0 0 3cqmin #ffcf8a33, 0 0 10cqmin 2cqmin #f6bd7717;
+  background-size: 200% 100%; background-position: left center;   /* night toning left, day toning right */
+  box-shadow: 0 0 2.4cqmin rgba(255, 207, 138, .22), 0 0 9cqmin 1.2cqmin rgba(246, 189, 119, .1);
 }
-.mn-earth-body {
-  rotate: var(--axis-angle); width: var(--earth-size); left: var(--ex); top: var(--ey);
-  background-image: url("../../assets/earth-surface.webp");
+[data-appearance="day"] .mn-sun-face {
+  background-position: right center;
+  box-shadow: 0 0 2cqmin rgba(168, 132, 58, .16), 0 0 6cqmin .6cqmin rgba(168, 132, 58, .07);
 }
+.mn.is-orbit :is(.mn-sun, .mn-earth) { pointer-events: auto; }
 .mn-orbit-phase, .mn-orbit-close {
   appearance: none; background: transparent; border: 0; cursor: pointer; padding: 0 4px;
   position: absolute; min-height: 44px; bottom: 0; opacity: 0;
@@ -104,9 +124,11 @@ html.desk-scrubbing .mn.is-orbit .mn-orb { transition: none; }
 .mn .mn-text { transition: opacity 340ms ease 520ms, visibility 0s; }
 .mn.is-orbit .mn-text { visibility: hidden; opacity: 0; transition: opacity 180ms ease, visibility 0s 180ms; }
 .mn-orbit button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.desk-stage.no-motion .mn :is(.mn-orb, .mn-text, .mn-world, .mn-orbit, .mn-orbit-track, .mn-orbit-phase, .mn-orbit-close) { transition: none; }
+.desk-stage.no-motion .mn :is(.mn-orb, .mn-text, .mn-world, .mn-orbit, .mn-orbit-path, .mn-orbit-phase, .mn-orbit-close),
+.desk-stage.no-motion .mn .mn-orb::before { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  .desk-face .mn :is(.mn-orb, .mn-text, .mn-world, .mn-orbit, .mn-orbit-track, .mn-orbit-phase, .mn-orbit-close) { transition: none; }
+  .desk-face .mn :is(.mn-orb, .mn-text, .mn-world, .mn-orbit, .mn-orbit-path, .mn-orbit-phase, .mn-orbit-close),
+  .desk-face .mn .mn-orb::before { transition: none; }
 }
 
 .desk-face[data-face="moon"] .mn-disc {
