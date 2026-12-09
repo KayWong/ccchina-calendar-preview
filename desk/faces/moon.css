@@ -24,20 +24,89 @@
 
 /* ── The Moon ─────────────────────────────────────────────────────────────────────────────── */
 .desk-face[data-face="moon"] .mn-stage {
+  --mn-orb-size: min(60cqmin, 100%);
   grid-area: 1 / 1;
   display: grid; place-items: center;
   min-width: 0; min-height: 0;
 }
 .desk-face[data-face="moon"] .mn-orb {
+  grid-area: 1 / 1;
   position: relative;
-  width: min(60cqmin, 100%);
+  width: var(--mn-orb-size);
   aspect-ratio: 1;
   border-radius: 50%;                               /* the focus ring follows the limb */
   opacity: 0;
-  transition: opacity var(--dur-slow) var(--ease-out), --mn-tilt var(--dur-slow) var(--ease-out);
+  transition: opacity var(--dur-slow) var(--ease-out), --mn-tilt var(--dur-slow) var(--ease-out),
+    transform 560ms var(--ease-in-out);
 }
 .desk-face[data-face="moon"] .mn.is-ready .mn-orb,
 .desk-face[data-face="moon"] .mn.is-ready .mn-orb:active { opacity: 1; }   /* pressing the Moon to drag it must not dim it */
+.desk-face[data-face="moon"] .mn.is-orbit .mn-orb { transform: translateY(-10%) scale(.58); }
+
+/* The same Moon becomes the view from Earth as the diagram fades into the facing panel. */
+.desk-face[data-face="moon"] .mn-observer {
+  position: relative; grid-area: 1 / 1;
+  width: var(--mn-orb-size); aspect-ratio: 1;
+  pointer-events: none;
+}
+.desk-face[data-face="moon"] .mn-observer button {
+  position: absolute; inset: 76% 0 auto;
+  margin-inline: auto; width: max-content; max-width: calc(100cqw - 2 * var(--safe));
+  appearance: none; background: none; border: 0; padding: 0; min-height: 44px;
+  color: var(--ink-2); font: 400 var(--type-micro)/1.35 var(--font-ui);
+  pointer-events: auto;
+}
+.desk-face[data-face="moon"] .mn-orbit {
+  grid-area: 1 / 2;
+  align-self: center; justify-self: center;
+  width: 100%; height: 100%; max-height: 380px; min-width: 0;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.desk-face[data-face="moon"] .mn-orbit-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+}
+.desk-face[data-face="moon"] .mn-orbit-head h2 {
+  margin: 0; font: 400 var(--type-body)/1.25 var(--font-display);
+}
+.desk-face[data-face="moon"] .mn-orbit-close {
+  appearance: none; background: transparent; cursor: pointer;
+  border: 0; border-radius: 4px; padding: 0 4px; min-height: 44px;
+  color: var(--ink-2); font: 400 var(--type-micro)/1.25 var(--font-ui);
+  text-decoration: underline; text-underline-offset: .25em;
+}
+.desk-face[data-face="moon"] .mn-orbit-close:focus-visible { outline: 2px solid var(--ink); }
+.desk-face[data-face="moon"] .mn-orbit-diagram {
+  width: 100%; height: 100%; display: block; min-height: 0;
+  fill: var(--ink); font: 400 15px var(--font-ui);
+}
+.desk-face[data-face="moon"] .mn-orbit-track { stroke: var(--ink-3); opacity: .65; }
+.desk-face[data-face="moon"] .mn-orbit-rays { stroke: var(--gold); }
+.desk-face[data-face="moon"] .mn-orbit-sight { stroke: var(--accent); }
+.desk-face[data-face="moon"] .mn-orbit-light-label { fill: var(--ink-2); }
+.desk-face[data-face="moon"] .mn-orbit-note {
+  margin: 0; text-align: center; color: var(--ink-2); font: 400 var(--type-micro)/1.35 var(--font-ui);
+}
+.desk-face[data-face="moon"] .mn[data-lang="zh"] :is(.mn-orbit-head h2, .mn-orbit-close, .mn-orbit-note, .mn-orbit-diagram, .mn-observer button) {
+  font-family: var(--font-zh-ui);
+}
+.desk-face[data-face="moon"] .mn :is(.mn-orbit, .mn-observer),
+.desk-face[data-face="moon"] .mn.is-orbit .mn-text {
+  opacity: 0; visibility: hidden;
+  transition: opacity 220ms var(--ease-out), visibility 0s linear 220ms;
+}
+.desk-face[data-face="moon"] .mn .mn-text {
+  transition: opacity 280ms var(--ease-out) 100ms, visibility 0s;
+}
+.desk-face[data-face="moon"] .mn.is-orbit :is(.mn-orbit, .mn-observer) {
+  opacity: 1; visibility: visible;
+  transition: opacity 360ms var(--ease-out) 150ms, visibility 0s;
+}
+.desk-stage.no-motion .desk-face[data-face="moon"] .mn :is(.mn-orb, .mn-orbit, .mn-observer, .mn-text) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-face[data-face="moon"] .mn :is(.mn-orb, .mn-orbit, .mn-observer, .mn-text) { transition: none; }
+}
 
 .desk-face[data-face="moon"] .mn-disc {
   position: absolute; inset: 0;
@@ -244,8 +313,8 @@ html:not(.desk-idle) .desk-face[data-face="moon"] .mn-knob { opacity: 1; transit
     grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr) auto;
     row-gap: var(--space-3);
   }
-  .desk-face[data-face="moon"] .mn-stage { grid-area: 1 / 1; }
-  .desk-face[data-face="moon"] .mn-orb { width: min(66cqmin, 40cqh); }
+  .desk-face[data-face="moon"] .mn-stage { grid-area: 1 / 1; --mn-orb-size: min(66cqmin, 40cqh); }
+  .desk-face[data-face="moon"] .mn-orbit { grid-area: 2 / 1; }
   .desk-face[data-face="moon"] .mn-text {
     grid-area: 2 / 1;
     align-self: start; justify-self: center;

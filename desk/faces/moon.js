@@ -328,6 +328,70 @@
     return node;
   }
 
+  function buildOrbit() {
+    var panel = h('section', 'mn-orbit');
+    panel.id = 'mn-orbit-view';
+    panel.inert = true;
+    var head = h('div', 'mn-orbit-head');
+    el.orbitTitle = h('h2');
+    el.orbitClose = h('button', 'mn-orbit-close');
+    el.orbitClose.type = 'button';
+    el.orbitClose.addEventListener('click', function () { setOrbit(false); el.orb.focus({ preventScroll: true }); });
+    head.append(el.orbitTitle, el.orbitClose);
+    panel.append(head);
+    panel.insertAdjacentHTML('beforeend', [
+      '<svg class="mn-orbit-diagram" viewBox="0 0 380 216" role="img">',
+      '<defs>',
+      '<radialGradient id="mn-orbit-sun" cx=".38" cy=".36" r=".65"><stop stop-color="#fae1a2"/><stop offset="1" stop-color="#ce883e"/></radialGradient>',
+      '<linearGradient id="mn-orbit-earth"><stop stop-color="#a2c4c6"/><stop offset=".49" stop-color="#628c9b"/><stop offset=".51" stop-color="#315360"/><stop offset="1" stop-color="#233941"/></linearGradient>',
+      '<linearGradient id="mn-orbit-moon"><stop stop-color="#f1e6d1"/><stop offset=".49" stop-color="#ded1b9"/><stop offset=".51" stop-color="#67635d"/><stop offset="1" stop-color="#494741"/></linearGradient>',
+      '</defs>',
+      '<g class="mn-orbit-rays" fill="none" stroke-width="1.5">',
+      '<path d="M64 76h61m-5-4 5 4-5 4M70 108h59m-5-4 5 4-5 4M64 140h61m-5-4 5 4-5 4"/>',
+      '</g>',
+      '<circle cx="40" cy="108" r="22" fill="url(#mn-orbit-sun)"/>',
+      '<circle class="mn-orbit-track" cx="244" cy="108" r="66" fill="none"/>',
+      '<path class="mn-orbit-sight" d="" fill="none" stroke-dasharray="2 4"/>',
+      '<circle cx="244" cy="108" r="17" fill="url(#mn-orbit-earth)"/>',
+      '<path d="M233 101l7-5 5 3-3 6 3 3-3 7-4 2-1-8-5-3z" fill="#b0bf9d" opacity=".78"/>',
+      '<circle class="mn-orbit-satellite" r="10" fill="url(#mn-orbit-moon)"/>',
+      '<g text-anchor="middle" dominant-baseline="central">',
+      '<text class="mn-orbit-sun-label" x="40" y="144"/><text class="mn-orbit-light-label" x="107" y="61"/>',
+      '<text class="mn-orbit-earth-label" x="244" y="136"/><text class="mn-orbit-moon-label"/>',
+      '</g>',
+      '</svg>'
+    ].join(''));
+    el.diagram = panel.querySelector('svg');
+    el.satellite = panel.querySelector('.mn-orbit-satellite');
+    el.sightline = panel.querySelector('.mn-orbit-sight');
+    el.bodyLabels = ['sun', 'light', 'earth', 'moon'].map(function (key) { return panel.querySelector('.mn-orbit-' + key + '-label'); });
+    el.orbitNote = h('p', 'mn-orbit-note');
+    panel.append(el.orbitNote);
+    return panel;
+  }
+
+  function setOrbit(open) {
+    if (el.orb.getAttribute('aria-expanded') === String(open)) return;
+    el.wrap.classList.toggle('is-orbit', open);
+    el.orb.setAttribute('aria-expanded', String(open));
+    el.orbit.inert = !open;
+    el.observer.inert = !open;
+    el.text.inert = open;
+    if (lastCtx) update(lastCtx);
+  }
+
+  function updateOrbit(phase, name, pct, zhUi) {
+    var angle = phase * TAU, x = -Math.cos(angle), y = Math.sin(angle);
+    var mx = (244 + 66 * x).toFixed(2), my = (108 + 66 * y).toFixed(2);
+    setAttr(el.satellite, 'cx', mx);
+    setAttr(el.satellite, 'cy', my);
+    setAttr(el.sightline, 'd', 'M244 108L' + mx + ' ' + my);
+    setAttr(el.bodyLabels[3], 'x', (244 + 91 * x).toFixed(2));
+    setAttr(el.bodyLabels[3], 'y', (108 + 91 * y).toFixed(2));
+    setAttr(el.diagram, 'aria-label', (zhUi ? '日地月位置示意，当前月相：' : 'Sun, Earth and Moon, current phase: ') + name);
+    setText(el.observerLabel, zhUi ? '地球上看 · ' + name + ' · ' + pct + '%' : 'From Earth · ' + name + ' · ' + pct + '%');
+  }
+
   function build(r) {
     var wrap = h('div', 'mn');
     el.wrap = wrap;
@@ -337,13 +401,24 @@
     el.night = h('canvas', 'mn-disc mn-disc-night'); el.day = h('canvas', 'mn-disc mn-disc-day');
     el.fast = h('canvas', 'mn-disc mn-disc-fast');
     [el.halo, el.night, el.day, el.fast].forEach(function (n) { n.setAttribute('aria-hidden', 'true'); });
-    control(orb, 'disc', true);
+    orb.setAttribute('role', 'button');
+    orb.tabIndex = 0;
+    orb.setAttribute('aria-controls', 'mn-orbit-view');
+    orb.setAttribute('aria-expanded', 'false');
     orb.setAttribute('data-scrub', '');
     orb.append(el.halo, el.night, el.day, el.fast);
-    stage.append(orb);
+    el.observer = h('div', 'mn-observer');
+    el.observer.inert = true;
+    el.observerLabel = h('button');
+    el.observerLabel.type = 'button';
+    el.observerLabel.setAttribute('data-explain', 'disc');
+    el.observer.append(el.observerLabel);
+    stage.append(orb, el.observer);
     el.orb = orb;
 
     var text = h('div', 'mn-text');
+    el.text = text;
+    el.orbit = buildOrbit();
     var head = h('div', 'mn-head');
     var title = h('h2', 'mn-title');
     el.title = control(zh('span', 'mn-title-text'), 'date', true);
@@ -376,7 +451,7 @@
     el.todayZh = zh('span', 'mn-tick-zh'); el.todayEn = h('span', 'mn-tick-en');
     el.todayLabel.append(el.todayZh, el.todayEn);
     el.ruler.append(el.ticks, el.knob);
-    wrap.append(stage, text, el.ruler);
+    wrap.append(stage, text, el.orbit, el.ruler);
     r.append(wrap);
   }
 
@@ -576,6 +651,12 @@
       if (zhUi) el.wrap.lang = 'zh-CN'; else el.wrap.removeAttribute('lang');
       setText(el.illumLabel, zhUi ? '亮面' : 'illuminated');
       setAttr(el.ruler, 'aria-label', zhUi ? '农历日期' : 'Day of the lunar month');
+      setText(el.orbitTitle, zhUi ? '从上方看' : 'View from above');
+      setText(el.orbitClose, zhUi ? '返回月面' : 'Back to Moon');
+      setText(el.orbitNote, zhUi ? '月球朝向太阳的一半被照亮。示意图未按比例。' : 'Sunlight illuminates the half of the Moon facing the Sun. Not to scale.');
+      (zhUi ? ['太阳', '阳光', '地球', '月球'] : ['Sun', 'Sunlight', 'Earth', 'Moon']).forEach(function (label, i) {
+        setText(el.bodyLabels[i], label);
+      });
     }
     var south = ctx.location && ctx.location.lat < 0;
     var sky = skyFor(ctx);
@@ -611,6 +692,8 @@
     var pct = m.illuminationPct;
     if (!(pct >= 0)) { pct = Math.round(m.illumination * 100); if (!m.isWangDay && pct > 99) pct = 99; }
     setText(el.pct, pct + '%');
+    var orbitOpen = el.wrap.classList.contains('is-orbit');
+    if (orbitOpen) updateOrbit(md.phase, zhUi ? m.nameZh : m.nameEn, pct, zhUi);
     var ev = nextEvent(ctx.now, m), s = ev ? nextParts(ev, lang) : null;
     if (s) {
       var sig = s.join('|');
@@ -641,12 +724,12 @@
     if (el.ruler.classList.contains('is-scrubbing') !== scrubbing) el.ruler.classList.toggle('is-scrubbing', scrubbing);
 
     if (zhUi) {
-      setAttr(el.orb, 'aria-label', '月亮：' + m.nameZh + '，亮面 ' + pct + '%' + (ld ? '，农历' + ld.label : '') + '。这是什么？');
+      setAttr(el.orb, 'aria-label', '月亮：' + m.nameZh + '，亮面 ' + pct + '%。' + (orbitOpen ? '返回月面' : '展开日地月示意'));
       setAttr(el.title, 'aria-label', (ld ? '农历' + ld.label : m.nameZh) + '：这是什么？');
       setAttr(el.phase, 'aria-label', '月相 ' + m.nameZh + '：这是什么？');
       setAttr(el.pct, 'aria-label', '亮面 ' + pct + '%：这是什么？');
     } else {
-      setAttr(el.orb, 'aria-label', 'The Moon: ' + m.nameEn + ', ' + pct + '% illuminated' + (ld ? ', lunar ' + ld.label : '') + '. What is this?');
+      setAttr(el.orb, 'aria-label', 'The Moon: ' + m.nameEn + ', ' + pct + '% illuminated. ' + (orbitOpen ? 'Back to Moon' : 'Show Sun, Earth and Moon'));
       setAttr(el.title, 'aria-label', (ld ? ld.label + ', lunar date' : m.nameZh + ', ' + m.nameEn) + ': what is this?');
       setAttr(el.phase, 'aria-label', (ld ? m.nameZh + ' ' : '') + m.nameEn + ': what is this?');
       setAttr(el.pct, 'aria-label', pct + '% illuminated: what is this?');
@@ -814,7 +897,10 @@
       goHome();
     } else drag = null;
   }
-  function onScrubClick(e) { if (suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); } }
+  function onScrubClick(e) {
+    if (suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); return; }
+    if (e.currentTarget === el.orb) setOrbit(!el.wrap.classList.contains('is-orbit'));
+  }
   function onScrubKey(e) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     var D = window.CCDesk;
@@ -828,6 +914,7 @@
     } else if (e.key === 'Enter' || e.key === ' ') {
       // The pager leaves every key inside a scrub region to us, so the question is asked here.
       e.preventDefault();
+      if (e.currentTarget === el.orb) { setOrbit(!el.wrap.classList.contains('is-orbit')); return; }
       var content = lastCtx ? explain(e.currentTarget.getAttribute('data-explain'), lastCtx) : null;
       if (content && D && typeof D.explain === 'function') D.explain(content);
     }
@@ -1209,6 +1296,12 @@
 
   function onDown() { pointerDown = true; }
   function onUp() { pointerDown = false; }
+  function onOrbitKey(e) {
+    if (e.key !== 'Escape' || e.defaultPrevented || !el.wrap.classList.contains('is-orbit')) return;
+    e.preventDefault();
+    setOrbit(false);
+    el.orb.focus({ preventScroll: true });
+  }
 
   window.CCDesk.registerFace({
     id: 'moon',
@@ -1220,6 +1313,7 @@
       build(r);
       bindScrub(el.orb); bindScrub(el.ruler);
       r.addEventListener('pointerdown', onDown, { passive: true });
+      r.addEventListener('keydown', onOrbitKey);
       window.addEventListener('pointerup', onUp, { passive: true });
       window.addEventListener('pointercancel', onUp, { passive: true });
       window.__moonPerf = perf;
@@ -1230,12 +1324,16 @@
       // Leaving the face mid-gesture: drop it (the shell has already put time back).
       if (follow.raf) { cancelAnimationFrame(follow.raf); follow.raf = 0; }
       clearInterval(keep); keep = 0; clearTimeout(detent); detent = 0; drag = null; discMs = null;
+      if (root) setOrbit(false);
     },
     unmount: function () {
       clearTimeout(paintTimer); clearTimeout(restTimer); clearTimeout(settleTimer); clearInterval(keep);
       paintTimer = restTimer = settleTimer = keep = 0; clearTimeout(detent); detent = 0; pointerDown = false; drag = null; discMs = null;
       if (follow.raf) { cancelAnimationFrame(follow.raf); follow.raf = 0; }
-      if (root) root.removeEventListener('pointerdown', onDown);
+      if (root) {
+        root.removeEventListener('pointerdown', onDown);
+        root.removeEventListener('keydown', onOrbitKey);
+      }
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
       if (root) root.textContent = '';

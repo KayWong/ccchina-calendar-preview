@@ -892,7 +892,6 @@
     var entry = pages[pager.index];
     if (!t || !entry || !entry.root || !entry.root.contains(t)) return false;
     if (e.type === 'keydown' && /^(BUTTON|A|INPUT|SUMMARY)$/.test(t.tagName)) return false;   // these click themselves
-    if (e.type === 'click' && explain.swallowClick) { explain.swallowClick = false; return false; }
     if (scrub.active && !scrub.returning) return false;  // the end of a scrub drag is not a question
     var content = safe(entry, 'explain', t.getAttribute('data-explain'), ctxFor(entry));
     if (!content || typeof content !== 'object') return false;
@@ -1478,8 +1477,11 @@
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
     ui.pager.addEventListener('dragstart', function (e) { e.preventDefault(); });
-    ui.pager.addEventListener('click', function (e) {    // a drag is not a click on whatever it ended over
-      if (e.timeStamp < suppressClickUntil) { e.stopPropagation(); e.preventDefault(); }
+    ui.pager.addEventListener('click', function (e) {
+      if (explain.swallowClick || e.timeStamp < suppressClickUntil) {
+        explain.swallowClick = false;
+        e.stopPropagation(); e.preventDefault();
+      }
     }, true);
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKeyDown);

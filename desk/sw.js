@@ -9,7 +9,7 @@
    Everything else same-origin is stale-while-revalidate. On a local dev host all of it is network-first,
    so edits show on the first reload and the cache is only the offline fallback. Failures are never cached. */
 'use strict';
-var VERSION = 'ccdesk-v10';
+var VERSION = 'ccdesk-v11';
 var DEV = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(self.location.hostname) || /\.(localhost|test)$/.test(self.location.hostname);
 
 var CORE = [
