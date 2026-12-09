@@ -59,6 +59,10 @@
   background: var(--paper); pointer-events: none; opacity: 0; transition: opacity 550ms ease;
 }
 .mn.is-orbit .mn-orb::before { opacity: 1; }
+.desk-face[data-face="moon"] .mn.is-orbit.moon-behind .mn-stage { z-index: 0; }
+.mn.is-orbit.moon-behind .mn-orbit-path {
+  mask-image: radial-gradient(circle at var(--mx) var(--my), transparent calc(var(--mr) - 1px), #000 var(--mr), #0008 65%, transparent);
+}
 html.desk-scrubbing .mn.is-orbit .mn-orb { transition: none; }
 .mn-orbit {
   position: relative; grid-area: 1 / 1 / 2 / -1; min-height: 0; min-width: 0; overflow: visible;
@@ -84,6 +88,11 @@ html.desk-scrubbing .mn.is-orbit .mn-orb { transition: none; }
 }
 .mn.is-orbit .mn-orbit-path { opacity: .6; transition-delay: 550ms; }
 .desk-scrubbing .mn.is-orbit .mn-orbit-path { opacity: 1; mask-image: none; transition-delay: 0ms; }
+/* Scrubbing with the Moon on the far arc: the full path shows, but the hole under the disc must stay —
+   without it the line cuts straight across the Moon's face. (Outranks the mask-image: none above.) */
+.desk-scrubbing .mn.is-orbit.moon-behind .mn-orbit-path {
+  mask-image: radial-gradient(circle at var(--mx) var(--my), transparent calc(var(--mr) - 1px), #000 var(--mr));
+}
 .mn-orbit-path .is-near { stroke-opacity: .32; }
 .mn-orbit-path .is-far { stroke-opacity: .15; }
 /* The Sun and the Earth are buttons (they explain themselves), their faces drawn inside. */
@@ -92,7 +101,7 @@ html.desk-scrubbing .mn.is-orbit .mn-orb { transition: none; }
   position: absolute; translate: -50% -50%; border-radius: 50%;
 }
 .mn-sun { left: var(--sx); top: var(--sy); width: var(--sun-size); height: var(--sun-size); }
-.mn-earth { left: var(--ex); top: var(--ey); width: var(--earth-size); height: var(--earth-size); }
+.mn-earth { background-color: var(--paper); left: var(--ex); top: var(--ey); width: var(--earth-size); height: var(--earth-size); }
 .mn-sun::after, .mn-earth::after {
   content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%;
   width: max(100%, 44px); height: max(100%, 44px); border-radius: 50%;
@@ -103,12 +112,11 @@ html.desk-scrubbing .mn.is-orbit .mn-orb { transition: none; }
 }
 .mn-sun-face {
   filter: saturate(.72);
-  background-image: url("../../assets/sun-surface.webp");
-  background-size: 200% 100%; background-position: left center;   /* night toning left, day toning right */
+  background: radial-gradient(circle, #f8e3b6, #c79564);
   box-shadow: 0 0 2.4cqmin rgba(255, 207, 138, .22), 0 0 9cqmin 1.2cqmin rgba(246, 189, 119, .1);
 }
 [data-appearance="day"] .mn-sun-face {
-  background-position: right center;
+  background: radial-gradient(circle, #f2ecdb, #ad9b85);
   box-shadow: 0 0 2cqmin rgba(168, 132, 58, .16), 0 0 6cqmin .6cqmin rgba(168, 132, 58, .07);
 }
 .mn.is-orbit :is(.mn-sun, .mn-earth) { pointer-events: auto; }

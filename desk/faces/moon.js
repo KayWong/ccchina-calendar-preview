@@ -24,8 +24,10 @@
    - Language (round 4): ctx.lang 'en' | 'zh'. English keeps the Chinese term as the hero with a plain gloss;
      Chinese drops every gloss and is written on its own terms (see `langOf`, the two explain functions).
    - Scene (round 5): tapping the Moon pulls the camera back into a fixed Sun–Earth–Moon frame (see CAM below).
-     The same disc rides its orbit; the Earth is the Blue Marble re-lit per pixel by the same kind of shading;
-     the Sun is an SDO photograph. Scrubbing walks the Moon around the orbit; "Back to Moon" returns.
+     The same disc rides its orbit, tidally locked (the texture turns once per orbit, so the seas pass out of
+     sight and return); the Earth is a Blue Marble globe (clouds baked in) turning with sidereal time under the
+     fixed sunlight; the Sun is an archival SDO contrast map turning in ~27 days. Scrubbing walks the Moon
+     around the orbit on one continuous clock; "Back to Moon" returns.
    Nothing here claims libration, lunar parallax or photometry. */
 (function () {
   'use strict';
@@ -33,9 +35,10 @@
 
   var TAU = Math.PI * 2;
   var TEX_URL = new URL('../assets/moon-surface.jpg', document.baseURI).href;
-  var EARTH_URL = new URL('../assets/earth-albedo.jpg', document.baseURI).href;
-  // A side view of the Earth–Sun line, from 27° above the ecliptic north side.
-  var CAM = { sinB: Math.sin(27 * TAU / 360), cosB: Math.cos(27 * TAU / 360) };
+  // A side view of the Earth–Sun line, from 18° above the ecliptic north side: low enough to read as a
+  // side view, high enough that the far arc clears the (oversized) Earth — around last quarter the Moon
+  // grazes the limb instead of vanishing behind the disc for days of the scrub.
+  var CAM = { sinB: Math.sin(18 * TAU / 360), cosB: Math.cos(18 * TAU / 360) };
   var cameraMix = 0, cameraFrame = 0;
   // Device pixels across the disc. The 1k texture has nothing more to give beyond ~1400; phones, tablets and
   // small machines get a lighter bitmap.
@@ -124,7 +127,10 @@
 
   function projectAlbedo(D, slot) {
     slot = slot || 'full';
-    var key = D + '|' + texState, albedo = albedos[slot];
+    var yaw = cameraMix * (el.lunarLongitude || 0);
+    var pitch = cameraMix * Math.asin(CAM.sinB);
+    var sp = Math.sin(pitch), cp = Math.cos(pitch);
+    var key = [D, texState, yaw.toFixed(5), pitch.toFixed(5)].join('|'), albedo = albedos[slot];
     if (albedo && albedoKeys[slot] === key) return albedo;
     var out = (albedo && albedo.length === D * D * 3) ? albedo : new Uint8ClampedArray(D * D * 3);
     var c = D / 2, R = D / 2 - 1.5;
@@ -140,8 +146,8 @@
           var px = nx, py = ny, nz;
           if (r2 >= 0.9996) { var inv = 0.9998 / Math.sqrt(r2); px *= inv; py *= inv; nz = 0.02; }
           else nz = Math.sqrt(1 - r2);
-          var u = (0.5 + Math.atan2(px, nz) / TAU) * w - 0.5;
-          var v = (0.5 - Math.asin(py < -1 ? -1 : py > 1 ? 1 : py) / Math.PI) * h - 0.5;
+          var u = (0.5 + (Math.atan2(px, nz * cp - py * sp) + yaw) / TAU) * w - 0.5;
+          var v = (0.5 - Math.asin(clampN(py * cp + nz * sp, -1, 1)) / Math.PI) * h - 0.5;
           if (v < 0) v = 0; else if (v > h - 1) v = h - 1;          // clamp latitude: never read past a pole
           var u0 = Math.floor(u), v0 = Math.floor(v), fu = u - u0, fv = v - v0;
           var ua = ((u0 % w) + w) % w, ub = (ua + 1) % w;           // longitude wraps
@@ -175,14 +181,16 @@
     if (!img || img.width !== S) img = frames[fk] = new ImageData(S, S); else img.data.fill(0);
     var out = img.data;
     var E = TAU * phase, lx = Math.sin(E), lz = -Math.cos(E);
-    // Rotate the viewing angle from Earth's to quadrature as the same disc recedes.
-    // Sunlight is parallel across the Earth–Moon system at this scale.
+    var azimuth = lightDir ? Math.atan2(lightDir.y, lightDir.x) : (lx < 0 ? Math.PI : 0);
+    // In the side view the sunlight always comes from the solar limb. The body turns
+    // under that light independently of the position angle seen by an observer on Earth.
     if (cameraMix) {
       var polar = Math.acos(lz) * (1 - cameraMix) + Math.PI / 2 * cameraMix;
       lz = Math.cos(polar);
-      lx = (phase < 0.5 ? 1 : -1) * Math.sin(polar);
+      lx = Math.sin(polar);
+      azimuth += cameraMix * Math.atan2(Math.sin(Math.PI - azimuth), Math.cos(Math.PI - azimuth));
     }
-    var lxx = lightDir ? Math.abs(lx) * lightDir.x : lx, lyy = lightDir ? Math.abs(lx) * lightDir.y : 0;
+    var lxx = Math.abs(lx) * Math.cos(azimuth), lyy = Math.abs(lx) * Math.sin(azimuth);
     var illum = (1 + lz) / 2;
     var c = S / 2, R = D / 2 - 1.5;
     // Earthshine: the dark limb glows by the light of a nearly full Earth — only worth showing near new moon.
@@ -216,7 +224,7 @@
           if (cov <= 0) {
             // Outside the disc: a tight wash that hugs the lit limb only (烘托), gone within a fifth of a radius.
             var f = 1 - (r - 1) / washSpan; if (f < 0) f = 0;
-            var aw = 0.085 * limb * f * f * (3 - 2 * f) * f;
+            var aw = (1 - cameraMix) * 0.085 * limb * f * f * (3 - 2 * f) * f;
             if (aw < 0.002) continue;
             out[p] = DAY_INK[0]; out[p + 1] = DAY_INK[1]; out[p + 2] = DAY_INK[2]; out[p + 3] = 255 * aw;
             continue;
@@ -364,7 +372,9 @@
     el.sun = h('button', 'mn-sun');
     el.sun.type = 'button';
     el.sun.setAttribute('data-explain', 'sun');
-    el.sun.append(h('span', 'mn-sun-face'));
+    el.sunFace = h('canvas', 'mn-sun-face');
+    el.sunFace.setAttribute('aria-hidden', 'true');
+    el.sun.append(el.sunFace);
     el.earth = h('button', 'mn-earth');
     el.earth.type = 'button';
     el.earth.setAttribute('data-explain', 'earth');
@@ -408,6 +418,7 @@
   function setOrbit(open, instant) {
     if (el.orb.getAttribute('aria-expanded') === String(open)) return;
     if (open && state && lastCtx) {
+      if (cameraMix === 0) el.lunarLongitude = null;
       measureOrbit();
       updateOrbit(state.moon);
       // Resolve the close-up camera before starting (or reversing) the transition.
@@ -417,6 +428,7 @@
     el.orb.setAttribute('aria-expanded', String(open));
     el.orbit.inert = !open;
     el.text.inert = open;
+    if (!open && el.lunarLongitude != null) el.lunarLongitude = Math.atan2(Math.sin(el.lunarLongitude), Math.cos(el.lunarLongitude));
     if (lastCtx) { update(lastCtx); moveCamera(open, instant); }
   }
 
@@ -428,7 +440,7 @@
     var w = el.world.clientWidth, hgt = el.world.clientHeight, orbW = el.orb.offsetWidth;
     if (!w || !hgt || !orbW) return;
     var key = w + 'x' + hgt + 'x' + orbW;
-    if (el.geometry && el.geometry.key === key) { paintEarthIfNeeded(); return; }
+    if (el.geometry && el.geometry.key === key) return;
     var portrait = hgt > w;
     var ex = w * (portrait ? 0.56 : 0.58), ey = hgt * (portrait ? 0.58 : 0.50);
     // The field stops part-way across the photosphere. A broad limb at the edge gives
@@ -446,7 +458,7 @@
       (Math.min(ey, hgt - ey) - 8) / extentY, (span - sunR - 18) / 1.10);
     var earthD = clampN(R * 0.49, 38, 210);
     var moonD = clampN(earthD * 0.30, 21, 68);
-    el.geometry = { key: key, ex: ex, ey: ey, R: R, ux: ux, uy: uy, earthD: earthD,
+    el.geometry = { key: key, ex: ex, ey: ey, R: R, ux: ux, uy: uy, earthD: earthD, sunD: 2 * sunR,
       moonScale: moonD / orbW,
       originX: el.stage.offsetLeft + el.stage.clientWidth / 2 - el.orbit.offsetLeft - el.world.offsetLeft,
       originY: el.stage.offsetTop + el.stage.clientHeight / 2 - el.orbit.offsetTop - el.world.offsetTop };
@@ -456,16 +468,17 @@
     css.setProperty('--sun-size', (2 * sunR) + 'px');
     css.setProperty('--earth-size', earthD + 'px');
     el.orb.style.setProperty('--hit-size', Math.max(44 / el.geometry.moonScale, orbW) + 'px');
-    paintEarthIfNeeded();
   }
 
   function projectMoon(g, angle, latitude) {
     var along = Math.cos(latitude), height = Math.sin(latitude), cross = along * Math.sin(angle);
     var a = -g.R * along * Math.cos(angle), b = g.R * (cross * CAM.sinB - height * CAM.cosB);
+    var depth = cross * CAM.cosB + height * CAM.sinB;
+    var perspective = 1 / (1 - .23 * depth);
     return {
-      x: g.ex + a * g.ux - b * g.uy,
-      y: g.ey + a * g.uy + b * g.ux,
-      depth: cross * CAM.cosB + height * CAM.sinB
+      x: g.ex + (a * g.ux - b * g.uy) * perspective,
+      y: g.ey + (a * g.uy + b * g.ux) * perspective,
+      perspective: perspective, depth: depth
     };
   }
 
@@ -495,97 +508,131 @@
       el.pathFar.setAttribute('d', far);
     }
     var pos = projectMoon(g, angle, moon.latitude * rad);
-    var x = pos.x, y = pos.y, depth = pos.depth;
-    var scale = g.moonScale * (1 + 0.13 * depth);             // the only perspective: the near Moon a touch larger
+    var x = pos.x, y = pos.y, scale = g.moonScale * pos.perspective;
+    el.wrap.classList.toggle('moon-behind', pos.depth < 0);
+    // Zero longitude faces Earth. From this side camera the near side faces away at
+    // first quarter; a full orbit reveals the full map without ever swapping textures.
+    var longitude = Math.atan2(Math.sin(-angle - Math.PI / 2), Math.cos(-angle - Math.PI / 2));
+    if (el.lunarLongitude != null) longitude += TAU * Math.round((el.lunarLongitude - longitude) / TAU);
+    el.lunarLongitude = longitude;
     var css = el.world.style;
     css.setProperty('--mx', x.toFixed(2) + 'px');
     css.setProperty('--my', y.toFixed(2) + 'px');
+    css.setProperty('--mr', (el.orb.offsetWidth * scale / 2).toFixed(2) + 'px');
     css.setProperty('--close-zoom', (1 / scale).toFixed(4));
     el.orb.style.setProperty('--far-scale', scale.toFixed(4));
     el.wrap.style.setProperty('--pan-x', (x - g.originX).toFixed(2) + 'px');
     el.wrap.style.setProperty('--pan-y', (y - g.originY).toFixed(2) + 'px');
   }
 
-  // ── The Earth, shaded like the Moon ─────────────────────────────────────────────────────────
-  // The Blue Marble disc is re-lit per pixel from the same Sun as the Moon. By night the dark side simply is the paper, as on the Moon;
-  // by day the lit side is the toned photograph and the unlit limb closes the circle as a soft hairline.
-  var earthImg = null, earthState = 'idle', earthKey = '';
-  function paintEarthIfNeeded() {
-    if (!root || !el.earthFace || !el.geometry || earthState === 'loading') return;
-    if (earthState === 'idle') {
-      earthState = 'loading';
-      var image = new Image();
-      image.onload = function () { earthImg = image; earthState = 'ready'; paintEarthIfNeeded(); };
-      image.onerror = function () { earthState = 'failed'; paintEarthIfNeeded(); };
-      image.src = EARTH_URL;
-      return;
-    }
-    var mode = state ? modeOf() : 'night';
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var D = Math.max(24, Math.round(el.geometry.earthD * dpr));
-    var key = el.geometry.key + '|' + D + '|' + mode + '|' + earthState;
-    if (earthKey === key) return;
-    earthKey = key;
-    var alb = null;
-    if (earthImg) {
-      try {
-        var off = document.createElement('canvas');
-        off.width = D; off.height = D;
-        var og = off.getContext('2d', { willReadFrequently: true });
-        // The Blue Marble frame includes black space. Sample only the measured globe.
-        var unit = earthImg.naturalWidth / 2048;
-        og.drawImage(earthImg, 109 * unit, 112 * unit, 1822 * unit, 1822 * unit, 0, 0, D, D);
-        alb = og.getImageData(0, 0, D, D).data;
-      } catch (e) { alb = null; }
-    }
-    var cv = el.earthFace;
-    if (cv.width !== D) { cv.width = D; cv.height = D; }
-    var g2 = cv.getContext('2d');
-    var img2 = g2.createImageData(D, D), out = img2.data;
-    var cx = D / 2, Rp = D / 2 - 1;
-    var lx = -el.geometry.ux, ly = el.geometry.uy;  // the same parallel light that reaches the Moon
-    var soft = Math.max(0.07, 2.5 / Rp);
-    var night = mode !== 'day';
-    var FLAT = night ? [96, 117, 136] : [116, 125, 131];  // a plain sea-grey sphere if the photo never arrives
-    for (var Y = 0; Y < D; Y++) {
-      var ny = (cx - (Y + 0.5)) / Rp;
-      for (var X = 0; X < D; X++) {
-        var nx = ((X + 0.5) - cx) / Rp, r2 = nx * nx + ny * ny;
-        if (r2 > 1.06) continue;
-        var r = Math.sqrt(r2);
-        var cov = (1 - r) * Rp + 0.5; if (cov > 1) cov = 1; else if (cov < 0) cov = 0;
-        var p4 = (Y * D + X) * 4;
-        var mu0 = nx * lx + ny * ly;
-        var edge = (mu0 + soft) / (2 * soft); edge = edge < 0 ? 0 : edge > 1 ? 1 : edge; edge = edge * edge * (3 - 2 * edge);
-        var t = mu0 > 0 ? mu0 : 0;
-        var ar = alb ? alb[p4] : FLAT[0], ag = alb ? alb[p4 + 1] : FLAT[1], ab2 = alb ? alb[p4 + 2] : FLAT[2];
-        if (night) {
-          var an = (0.07 + 0.93 * edge) * cov;
-          if (an <= 0.004) continue;
-          var f = 0.26 + 0.74 * Math.sqrt(t);
-          out[p4] = ar * f; out[p4 + 1] = ag * f; out[p4 + 2] = ab2 * f;
-          out[p4 + 3] = 255 * an;
-        } else {
-          var dl = Math.abs((r - 1) * Rp + 0.8);
-          var line = 1 - dl / 2.2; line = line < 0 ? 0 : line; line = line * line * (3 - 2 * line);
-          var aLine = line * 0.3 * (1 - edge);
-          var aW = edge * 0.95 * cov;
-          var sum = aW + aLine;
-          if (sum <= 0.004) continue;
-          var luminance = 0.26 * ar + 0.64 * ag + 0.10 * ab2;
-          ar = 116 + 0.50 * luminance + 0.10 * ar;
-          ag = 117 + 0.50 * luminance + 0.10 * ag;
-          ab2 = 116 + 0.50 * luminance + 0.10 * ab2;
-          var f2 = 0.92 + 0.08 * Math.sqrt(t);
-          out[p4] = (ar * f2 * aW + DAY_LINE[0] * aLine) / sum;
-          out[p4 + 1] = (ag * f2 * aW + DAY_LINE[1] * aLine) / sum;
-          out[p4 + 2] = (ab2 * f2 * aW + DAY_LINE[2] * aLine) / sum;
-          var aa = aW + aLine * (1 - aW);
-          out[p4 + 3] = 255 * (aa > 1 ? 1 : aa);
-        }
+  // Both globes turn under a fixed light. Cache the surface coordinates and limb shading
+  // for each pixel, so scrubbing usually just shifts longitude and samples the map.
+  var maps = {};
+  function surfaceMap(name) {
+    if (maps[name]) return maps[name];
+    var map = maps[name] = { ready: false };
+    var image = new Image();
+    image.onload = function () {
+      var canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+      var ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      map.pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      map.width = canvas.width; map.height = canvas.height; map.ready = true;
+      if (root && lastCtx) lastCtx.requestUpdate();
+    };
+    image.src = new URL('../assets/' + name, document.baseURI).href;
+    return map;
+  }
+
+  function globeProjection(canvas, map, size, pitch, roll, solar, night) {
+    var g = el.geometry;
+    var key = [size, pitch, roll, g.key, night].join('|');
+    if (canvas.projection && canvas.projection.key === key) return canvas.projection;
+    var count = size * size;
+    canvas.width = canvas.height = size;
+    var ctx = canvas.getContext('2d');
+    var view = { key: key, ctx: ctx, frame: ctx.createImageData(size, size),
+      u: new Float32Array(count), row: new Int32Array(count), gain: new Float32Array(count) };
+    var cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
+    var R = (size - 1) / 2;
+    for (var y = 0; y < size; y++) {
+      var ny = (R - y) / R;
+      for (var x = 0; x < size; x++) {
+        var nx = (x - R) / R, r2 = nx * nx + ny * ny;
+        if (r2 >= 1) continue;
+        var i = y * size + x, z = Math.sqrt(1 - r2);
+        var east = nx * cr - ny * sr, north = nx * sr + ny * cr;
+        view.u[i] = (0.5 + Math.atan2(east, z * cp - north * sp) / TAU) * map.width;
+        var lat = Math.asin(clampN(north * cp + z * sp, -1, 1));
+        view.row[i] = clampN(Math.floor((0.5 - lat / Math.PI) * map.height), 0, map.height - 1) * map.width;
+        var incidence = -nx * g.ux + ny * g.uy;
+        var lit = clampN((incidence + .055) / .11, 0, 1);
+        var cover = Math.min(1, (1 - Math.sqrt(r2)) * R + .5);
+        view.gain[i] = solar ? .58 + .42 * Math.sqrt(z) :
+          night ? .045 + lit * (.16 + .80 * Math.sqrt(Math.max(0, incidence))) : .85 + .15 * Math.max(0, incidence);
+        view.frame.data[4*i + 3] = 255 * cover * (solar || night ? 1 : .065 + .89 * lit);
       }
     }
-    g2.putImageData(img2, 0, 0);
+    canvas.projection = view;
+    return view;
+  }
+
+  function drawGlobe(canvas, map, size, longitude, pitch, roll, solar) {
+    if (!map.ready) return;
+    var night = modeOf() === 'night';
+    // Cache pole motion below 1/4°, less than one texel on these small globes.
+    var step = TAU / 1440;
+    var view = globeProjection(canvas, map, size, Math.round(pitch / step) * step, Math.round(roll / step) * step, solar, night);
+    var w = map.width, pixels = map.pixels, dst = view.frame.data;
+    var offset = ((longitude / TAU % 1 + 1) % 1) * w;
+    if (view.offset != null && Math.abs(view.offset - offset) < .06) return;
+    view.offset = offset;
+    for (var i = 0; i < view.u.length; i++) {
+      var p = 4 * i;
+      if (!dst[p + 3]) continue;
+      var u = (view.u[i] + offset) % w, col = Math.floor(u), f = u - col;
+      var a = 4 * (view.row[i] + col), b = col + 1 < w ? a + 4 : a - 4 * (w - 1);
+      var r = pixels[a] + (pixels[b] - pixels[a]) * f;
+      var gain = view.gain[i];
+      if (solar) {
+        dst[p] = r * gain * (night ? 1.14 : 1.13);
+        dst[p + 1] = r * gain * gain * (night ? 1.05 : 1.10);
+        dst[p + 2] = r * gain * gain * gain * (night ? .88 : 1.02);
+      } else {
+        var green = pixels[a + 1] + (pixels[b + 1] - pixels[a + 1]) * f;
+        var blue = pixels[a + 2] + (pixels[b + 2] - pixels[a + 2]) * f;
+        if (!night) {
+          var paper = 112 + .53 * (.26 * r + .64 * green + .10 * blue);
+          r = paper + .10 * r; green = paper + .10 * green; blue = paper + .10 * blue;
+        }
+        dst[p] = r * gain; dst[p + 1] = green * gain; dst[p + 2] = blue * gain;
+      }
+    }
+    view.ctx.putImageData(view.frame, 0, 0);
+  }
+
+  function paintOrbitBodies(ms) {
+    var g = el.geometry;
+    if (!g || !state) return;
+    var d = ms / DAY_MS - 10957.5;  // days since J2000.0
+    var rad = TAU / 360, tilt = 23.44 * rad;
+    var mean = (357.528 + .9856003 * d) * rad;
+    var sun = (280.460 + .9856474 * d + 1.915 * Math.sin(mean) + .020 * Math.sin(2 * mean)) * rad;
+    // Camera direction in equatorial coordinates. Subtract Greenwich sidereal time
+    // to find the geographic longitude facing the lens at this exact scrub instant.
+    var vx = -Math.sin(sun) * CAM.cosB, vy = Math.cos(sun) * CAM.cosB;
+    var dec = Math.asin(vy * Math.sin(tilt) + CAM.sinB * Math.cos(tilt));
+    var ra = Math.atan2(vy * Math.cos(tilt) - CAM.sinB * Math.sin(tilt), vx);
+    var greenwich = (280.46061837 + 360.98564736629 * d) * rad;
+    var roll = Math.atan2(g.uy, g.ux);
+    var pole = Math.atan2(-Math.sin(tilt) * Math.sin(sun),
+      CAM.cosB * Math.cos(tilt) - CAM.sinB * Math.sin(tilt) * Math.cos(sun));
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    drawGlobe(el.earthFace, surfaceMap('earth-map.jpg'), Math.min(LIGHT_DEVICE ? 224 : 280, Math.round(g.earthD * dpr)), ra - greenwich, dec, roll + pole, false);
+    var solarTurn = -(ms / DAY_MS - 19853) * TAU / 27.2753;
+    // Only a sliver of the Sun is in frame; its bitmap can stay well under the element size.
+    drawGlobe(el.sunFace, surfaceMap('solar-map.webp'), Math.min(LIGHT_DEVICE ? 352 : 480, Math.round(g.sunD * dpr)), solarTurn, Math.asin(CAM.sinB), roll, true);
   }
 
   function build(r) {
@@ -744,7 +791,7 @@
     var css = el.orb.clientWidth;
     if (!css) return 0;
     if (cameraFrame) return Math.min(256, Math.round(css));
-    if (cameraMix === 1 && el.geometry) css *= el.geometry.moonScale * 1.14;
+    if (cameraMix === 1 && el.geometry) css *= el.geometry.moonScale * 1.31;
     var dpr = Math.min(window.devicePixelRatio || 1, 3);
     return Math.max(64, Math.min(MAX_DISC_PX, Math.round(css * dpr)));
   }
@@ -856,11 +903,10 @@
       var side = Math.sin(sky.brightLimb * TAU / 360) < 0 ? 1 : -1, held = Math.sin(heldChi * TAU / 360) < 0 ? 1 : -1;
       sky = { brightLimb: side === held ? heldChi : (heldChi + 180) % 360, tilt: sky.tilt, isUp: sky.isUp };
     } else if (sky) heldChi = sky.brightLimb;
-    var phaseQ = Math.round(m.phase / PHASE_STEP) * PHASE_STEP;
-    if (phaseQ >= 1) phaseQ = 0;
     // While a gesture runs the disc has its own, continuous clock (see "Scrub gestures").
     var md = m;
     if (scrubbing && discMs != null) { try { md = A.moon(new Date(discMs)) || m; } catch (e) { md = m; } }
+    var phaseQ = Math.round(md.phase / PHASE_STEP) * PHASE_STEP % 1;
     state = { moon: md, phase: md.phase, phaseQ: phaseQ, appearance: ctx.appearance, south: south, chi: sky ? Math.round(sky.brightLimb) : -1 };
     // The Sun's direction in the disc's own (north-up, east-left) frame; the CSS turn below then puts the zenith up.
     lightDir = sky ? { x: -Math.sin(state.chi * TAU / 360), y: Math.cos(state.chi * TAU / 360) } : null;
@@ -887,7 +933,7 @@
     if (orbitOpen && !scrubbing) measureOrbit();
     if (orbitOpen) {
       updateOrbit(md);
-      paintEarthIfNeeded();
+      paintOrbitBodies(scrubbing && discMs != null ? discMs : ctx.now.getTime());
       setText(el.observerLabel, (zhUi ? '从地球上看 · ' + m.nameZh : 'From Earth · ' + m.nameEn) + ' · ' + pct + '%');
     }
     var ev = nextEvent(ctx.now, m), s = ev ? nextParts(ev, lang) : null;
@@ -941,11 +987,7 @@
     // light moves during a scrub; the true tilt comes back when time does.
     var tilt;
     if (orbitOpen && el.geometry) {
-      // In the scene the disc is rolled out of the observer's sky into the fixed frame: whatever the bitmap's
-      // internal light axis, the lit edge must end up pointing at the Sun over on the left. (Screen light
-      // direction for a turn tr is at angle tr − φ, φ being the bitmap light angle; solve for tr.)
-      var phi = Math.atan2(lightDir ? lightDir.y : 0, lightDir ? lightDir.x : (md.phase < 0.5 ? 1 : -1));
-      tilt = (Math.atan2(-el.geometry.uy, -el.geometry.ux) + phi) * 360 / TAU;
+      tilt = Math.atan2(el.geometry.uy, el.geometry.ux) * 360 / TAU;
     } else {
       tilt = sky ? sky.tilt : (south ? 180 : 0);
       if (scrubbing && last.tilt != null) tilt = last.tilt;
@@ -957,12 +999,16 @@
     var lean = Math.abs(Math.sin(TAU * md.phase)) * (1 - illum);
     var ldx = lightDir ? lightDir.x : (md.phase < 0.5 ? 1 : -1), ldy = lightDir ? lightDir.y : 0, tr = tilt * TAU / 360;
     var hx = ldx * Math.cos(tr) + ldy * Math.sin(tr), hy = -ldx * Math.sin(tr) + ldy * Math.cos(tr);   // on screen, y up
-    var ho = (0.12 + 0.88 * Math.pow(illum, 0.7)).toFixed(scrubbing ? 2 : 3), ht = 'translate(' + (lean * hx * 36).toFixed(1) + '%,' + (-lean * hy * 36).toFixed(1) + '%)';
+    var ho = orbitOpen ? '0' : (0.12 + 0.88 * Math.pow(illum, 0.7)).toFixed(scrubbing ? 2 : 3), ht = 'translate(' + (lean * hx * 36).toFixed(1) + '%,' + (-lean * hy * 36).toFixed(1) + '%)';
     if (last.ho !== ho) { last.ho = ho; el.halo.style.opacity = ho; }
     if (last.ht !== ht) { last.ht = ht; el.halo.style.transform = ht; }
 
     if (texState === 'ready' || texState === 'failed') {
-      if (scrubbing) {
+      if (orbitOpen && cameraMix === 1) {
+        clearTimeout(restTimer); restTimer = 0;
+        paint(false);
+        showFull();
+      } else if (scrubbing) {
         // A frame that did not move time (the keep-alive while a finger rests) keeps the full bitmap it earned.
         if (!(fast.fullPhase >= 0 && Math.abs(fast.fullPhase - md.phase) < 2e-5 && !fast.on)) {
           paintFast();
@@ -1003,6 +1049,8 @@
   // paper and ink dozens of times a second. When the finger rests, the disc settles onto the shell's time
   // (a detent on the day), so everything on screen agrees whenever it is still. Letting go walks back the
   // same way and only then hands over to CCDesk.scrubEnd().
+  // The orbit view is the exception (see shellMs): there the shell takes the continuous time too, so the
+  // Earth never "catches up" a part-turn when the finger pauses or the drag ends.
   var drag = null, follow = { raf: 0, last: 0 }, keep = 0, detent = 0, suppressClick = false;
   var discMs = null;                                     // continuous time on the disc while a gesture runs
 
@@ -1011,6 +1059,11 @@
   function realMs() { var D = window.CCDesk; return (D && D.realNow ? D.realNow() : D && D.now ? D.now() : new Date()).getTime(); }
   function curMs() { return discMs != null ? discMs : shownMs(); }
   function quant(ms) { var r = realMs(); return r + Math.round((ms - r) / DAY_MS) * DAY_MS; }
+  function orbitView() { return !!(el.wrap && el.wrap.classList.contains('is-orbit')); }
+  // The close view hands the shell whole days (same hour, so paper and date hold still); in the orbit view
+  // the scene is the shell's whole subject, so Sun, Earth, Moon, ruler and label read one continuous time
+  // (the shell freezes its own day/night appearance beyond ±18 h, so nothing flickers).
+  function shellMs(ms) { return orbitView() ? ms : quant(ms); }
   function dayFrac() { var d = new Date(realMs()); return (d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds()) / 86400; }
 
   function dragTarget(dt) {
@@ -1035,11 +1088,11 @@
     var back = drag.kind === 'return';
     drag.target = back ? realMs() : drag.resting ? drag.restT : dragTarget(dt);
     var gap = drag.target - drag.shown;
-    if (Math.abs(gap) < 1200000) drag.shown = drag.target;  // twenty minutes of Moon is well under a pixel of terminator
+    if (Math.abs(gap) < (orbitView() ? 30000 : 1200000)) drag.shown = drag.target;  // twenty minutes of Moon is well under a pixel of terminator
     else drag.shown += gap * (1 - Math.exp(-dt / (back ? 0.085 : drag.resting ? 0.07 : 0.075)));
     discMs = drag.shown;
     if (el.month) setKnob((drag.shown - el.month.startMs) / DAY_MS - dayFrac());
-    scrubTo(quant(drag.shown));                          // the shell re-runs update() for this frame
+    scrubTo(shellMs(drag.shown));                        // the shell re-runs update() for this frame
     var arrived = drag.shown === drag.target;
     if (back && arrived) { endGesture(); return; }
     if (arrived && !drag.edge) return;                   // still: nothing to do until the finger moves again
@@ -1082,14 +1135,15 @@
       drag.moved = true;
       if (drag.kind === 'disc') drag.x0 = e.clientX;     // no jump when the threshold is crossed
       clearInterval(keep);
-      keep = setInterval(function () { if (drag && drag.moved) scrubTo(quant(drag.shown)); }, 3000);   // a resting finger is not "left alone"
+      keep = setInterval(function () { if (drag && drag.moved) scrubTo(shellMs(drag.shown)); }, 3000);   // a resting finger is not "left alone"
     }
     // When the finger pauses, the disc settles onto the day the shell is showing (a detent), so the Moon,
-    // the date and the running head agree whenever nothing is moving.
+    // the date and the running head agree whenever nothing is moving. Not in the orbit view: there the shell
+    // already shares the continuous time, and a detent would visibly spin the Earth under a resting finger.
     drag.resting = false; clearTimeout(detent);
     detent = setTimeout(function () {
       detent = 0;
-      if (drag && drag.kind !== 'return' && drag.moved && !drag.edge) { drag.resting = true; drag.restT = quant(drag.target); kick(); }
+      if (drag && drag.kind !== 'return' && drag.moved && !drag.edge && !orbitView()) { drag.resting = true; drag.restT = quant(drag.target); kick(); }
     }, 110);
     kick();
   }
@@ -1347,7 +1401,7 @@
         body: [
           '月相不是地球的影子遮出来的。月亮绕地球一圈，走到地球和太阳之间，亮面背着我们，是朔；走到背后，亮面正对我们，是望；在侧面，就见半月。',
           '月亮走的白道和太阳走的黄道之间约有 5.1° 的夹角，朔时月亮通常从日地连线的上方或下方经过。正因如此，大多数的朔并没有日食，大多数的望也没有月食；只有朔或望恰好落在两道的交点附近，才会有食。',
-          '大小和距离都没有按比例画。横向拖动月亮或下方的日尺，看它走完一个月；点「返回月面」收回。'
+          '慢慢拖动下方日尺，看大陆转过地球的晨昏线。月亮每绕地球一圈也自转一圈，同一面始终朝向地球；从旁边看，月海会转到背后，再从另一侧出现。画面里的大小和距离经过缩放。'
         ],
         facts: [
           { label: '此刻', value: m.nameZh + ' · ' + pct + '%' },
@@ -1364,7 +1418,7 @@
         titleZh: '太阳', titleEn: '',
         lead: '月光就是月面反射的太阳光。这一屏里，地球的昼半球、月亮的亮面，都朝着左边的太阳——对上这一条，月相就说通了。',
         body: [
-          '这张日面是 NASA 太阳动力学天文台（SDO）拍摄的照片：边缘比中心暗一圈，叫临边昏暗；日面上偶尔可见的暗点是黑子。',
+          '日面纹理取自 NASA 太阳动力学天文台的历史照片。拖动日尺，黑子会随日面转向边缘，再从视野中消失。这里用约 27 天一圈演示自转，黑子位置仅供演示。',
           '日地距离约 1.5 亿公里，差不多是地月距离的四百倍。为了同屏看清，这里把它拉到了近旁。'
         ],
         facts: [
@@ -1381,7 +1435,7 @@
         titleZh: '地球', titleEn: '',
         lead: '你就站在这颗球上看月亮。它朝太阳的一面是白天，背着的一面是黑夜——和月亮的亮暗，是同一个道理。',
         body: [
-          '影像是 NASA 的卫星合成图「蓝色弹珠」，这里按画面左侧的太阳重新打光：向日的一半亮着，背日的一半隐进夜色。',
+          '影像是 NASA 的卫星合成图「蓝色弹珠」，这里按画面左侧的太阳重新打光：向日的一半亮着，背日的一半隐进夜色。地球随所选时刻自转，大洲依次转进白天；云层属于合成图本身，并不代表所选时刻的天气。',
           '月亮绕地球一圈约 27.3 天；但地球自己也在绕太阳走，月亮要再回到太阳的方向，从这次朔到下次朔是 29.53 天——农历的一个月，就是这个周期。'
         ],
         facts: [
@@ -1558,7 +1612,7 @@
         body: [
           'A phase is not the Earth’s shadow. As the Moon circles the Earth we simply see its lit half from a changing angle: between Earth and Sun it is new, opposite the Sun it is full, side-on it is a half moon.',
           'The Moon’s orbit is tilted about 5.1° against the Earth’s path around the Sun, so at new moon it usually passes above or below the Earth–Sun line — which is why most months bring no eclipse at all.',
-          'Sizes and distances are not to scale. Drag the Moon, or the ruler of days below, to walk it around its orbit; “Back to Moon” returns to the close view.'
+          'Drag the ruler slowly to see continents cross into daylight. The Moon turns once each orbit, keeping one face towards Earth. From this side view, lunar seas pass out of sight and return. Sizes and distances are compressed.'
         ],
         facts: [
           { label: 'Now', value: m.nameEn + ' · ' + pct + '%', valueZh: m.nameZh },
@@ -1575,7 +1629,7 @@
         titleZh: '日', titleEn: 'The Sun',
         lead: 'Moonlight is sunlight, reflected. Everything in this view agrees on one thing: the Earth’s day side and the Moon’s lit side both face the Sun on the left.',
         body: [
-          'The disc is a photograph of the Sun’s surface by NASA’s Solar Dynamics Observatory — darker towards the rim (limb darkening), with the occasional sunspot.',
+          'The surface uses an archival NASA Solar Dynamics Observatory image. Drag the ruler to carry sunspots towards the limb and out of sight. Their motion illustrates a roughly 27-day rotation.',
           'The real Sun is about 150 million kilometres away, near four hundred times the distance to the Moon; it is brought close here so all three fit on one screen.'
         ],
         facts: [
@@ -1592,7 +1646,7 @@
         titleZh: '地球', titleEn: 'The Earth',
         lead: 'This is where you stand watching the Moon. The half facing the Sun has daylight; the half turned away has night — the same rule that shapes the Moon’s phases.',
         body: [
-          'The image is NASA’s Blue Marble satellite composite, lit here from the Sun on the left: the sunward half shows, the far half falls into night.',
+          'The image is NASA’s Blue Marble satellite composite, lit here from the Sun on the left: the sunward half shows, the far half falls into night. The globe turns with the chosen moment, carrying continents into daylight; the clouds belong to the composite, not to that moment’s weather.',
           'The Moon circles the Earth in about 27.3 days; because the Earth is meanwhile moving around the Sun, catching the Sun’s direction again — new moon to new moon — takes 29.53 days. That cycle is the Chinese month.'
         ],
         facts: [
@@ -1622,9 +1676,11 @@
     title: { zh: '月', en: 'Tonight’s Moon' },
     mount: function (r) {
       root = r; el = {}; last = {}; rendered = { day: '', night: '' }; state = null; textureAsked = false; lastCtx = null;
-      fast.on = false; fast.fullPhase = -1; drag = null; discMs = null; earthKey = '';
+      fast.on = false; fast.fullPhase = -1; drag = null; discMs = null;
       build(r);
       bindScrub(el.orb); bindScrub(el.ruler);
+      // Warm the orbit maps once the page has settled, so the first pullback has an Earth and a Sun.
+      setTimeout(function () { if (root) { surfaceMap('earth-map.jpg'); surfaceMap('solar-map.webp'); } }, 2500);
       r.addEventListener('pointerdown', onDown, { passive: true });
       r.addEventListener('keydown', onOrbitKey);
       window.addEventListener('pointerup', onUp, { passive: true });

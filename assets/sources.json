@@ -139,18 +139,18 @@
     "note": "The original NASA surface texture is lit by an illustrative teaching model, not a precise lunar ephemeris."
   },
   {
-    "file": "earth-albedo.jpg",
-    "title": "Blue Marble, eastern hemisphere",
-    "credit": "NASA Earth Observatory / Reto Stöckli and Robert Simmon",
+    "file": "earth-map.jpg",
+    "title": "Blue Marble — land surface, ocean color, sea ice and clouds",
+    "credit": "Reto Stöckli / NASA Goddard Space Flight Center (NASA Earth Observatory)",
     "source_url": "https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/",
-    "asset_url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/globe_east_2048.jpg",
-    "note": "Resized satellite composite. The lunar scene crops the globe and shades it for the current camera and appearance."
+    "asset_url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/land_ocean_ice_cloud_2048.jpg",
+    "note": "Global equirectangular composite with the cloud layer baked in. The calendar projects and relights the rotating globe at the displayed instant; the clouds are the composite's, not the moment's weather."
   },
   {
-    "file": "sun-surface.webp",
+    "file": "solar-map.webp",
     "title": "Solar photosphere, 2024-05-10 00:10:38 UTC",
     "credit": "Courtesy of NASA/SDO and the HMI science team",
     "source_url": "https://sdo.gsfc.nasa.gov/assets/img/browse/2024/05/10/20240510_001038_1024_HMII.jpg",
-    "note": "Archival continuum intensity image, cropped to the solar limb and toned for the two appearances."
+    "note": "Illustrative rotating contrast map derived from the archival visible disc. The unseen hemisphere uses quiet surface detail from the same image. Sunspots do not represent the selected date."
   }
 ]
