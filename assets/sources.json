@@ -139,14 +139,18 @@
     "note": "The original NASA surface texture is lit by an illustrative teaching model, not a precise lunar ephemeris."
   },
   {
-    "file": "earth-orbit.png",
-    "title": "Illustrated Earth globe",
-    "source_url": "https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/",
-    "credit": "Land outlines: Natural Earth (public domain). Orthographic projection and illustrative sunlight rendered for CCChina."
+    "file": "earth-surface.webp",
+    "title": "Blue Marble, eastern hemisphere",
+    "credit": "NASA Earth Observatory / Reto Stöckli and Robert Simmon",
+    "source_url": "https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/",
+    "asset_url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/globe_east_2048.jpg",
+    "note": "Day and night treatments of the same satellite composite, with illustrative directional lighting."
   },
   {
-    "file": "sun-orbit.webp",
-    "title": "Illustrated solar photosphere",
-    "note": "Procedurally generated granulation and limb darkening."
+    "file": "sun-surface.webp",
+    "title": "Solar photosphere, 2024-05-10 00:10:38 UTC",
+    "credit": "Courtesy of NASA/SDO and the HMI science team",
+    "source_url": "https://sdo.gsfc.nasa.gov/assets/img/browse/2024/05/10/20240510_001038_1024_HMII.jpg",
+    "note": "Archival continuum intensity image, cropped to the solar limb and toned for the two appearances."
   }
 ]

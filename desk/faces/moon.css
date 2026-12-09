@@ -54,13 +54,6 @@
   width: var(--hit-size); height: var(--hit-size); border-radius: 50%;
 }
 html.desk-scrubbing .mn.is-orbit .mn-orb { transition: none; }
-.mn-space-surface {
-  position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0;
-  background: linear-gradient(var(--light-angle, 100deg), transparent 10%, #29313944 43%, #20262be8 65%),
-    url("../../assets/moon-surface.jpg") center / 205% 100%;
-  box-shadow: inset 0 0 14px #8f98a166; transition: opacity 420ms ease;
-}
-.mn.is-orbit .mn-space-surface { opacity: 1; transition-delay: 370ms; }
 .mn-orbit {
   position: relative; grid-area: 1 / 1 / 2 / -1; min-height: 0; min-width: 0; overflow: clip;
   pointer-events: none; visibility: hidden; transition: visibility 0s 980ms;
@@ -78,32 +71,27 @@ html.desk-scrubbing .mn.is-orbit .mn-orb { transition: none; }
 }
 .mn-orbit-track {
   position: absolute; left: var(--ex); top: var(--ey); translate: -50% -50%;
-  width: calc(2 * var(--rx)); height: calc(2 * var(--ry)); border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--ink-2) 44%, transparent);
-  mask-image: linear-gradient(150deg, #000 15%, #0004 60%, #000 90%);
-  transition: opacity 260ms; opacity: 0;
+  rotate: var(--axis-angle); width: calc(2 * var(--rx)); height: calc(2 * var(--ry)); border-radius: 50%;
+  border: 1px solid var(--ink-3);
+  mask-image: linear-gradient(135deg, transparent 20%, #000 55%, transparent 90%);
+  opacity: 0; transition: opacity 600ms ease;
 }
-.mn.is-orbit .mn-orbit-track { opacity: 1; transition: opacity 820ms ease 490ms; }
+.mn.is-orbit .mn-orbit-track { opacity: .12; transition-delay: 600ms; }
+.desk-scrubbing .mn.is-orbit .mn-orbit-track { opacity: .4; transition-delay: 0ms; }
 .mn-sun-body, .mn-earth-body {
   position: absolute; translate: -50% -50%; aspect-ratio: 1; border-radius: 50%;
+  background-size: 200% 100%; background-position: left center;
 }
+[data-appearance="day"] :is(.mn-sun-body, .mn-earth-body) { background-position: right center; }
 .mn-sun-body {
-  width: var(--sun-size); left: 11%; top: var(--ey);
-  background: #ffdd98 url("../../assets/sun-orbit.webp") center / cover;
-  box-shadow: 0 0 1px 1px #ffe1a6, 0 0 1.8cqmin #ffbf6155, 0 0 8cqmin 3cqmin #f4a84924;
+  width: var(--sun-size); left: var(--sx); top: var(--sy);
+  background-image: url("../../assets/sun-surface.webp");
+  box-shadow: 0 0 3cqmin #ffcf8a33, 0 0 10cqmin 2cqmin #f6bd7717;
 }
 .mn-earth-body {
-  width: var(--earth-size); left: var(--ex); top: var(--ey);
-  background: url("../../assets/earth-orbit.png") center / contain no-repeat;
-  box-shadow: 0 0 1.5cqmin #85adc52c;
+  rotate: var(--axis-angle); width: var(--earth-size); left: var(--ex); top: var(--ey);
+  background-image: url("../../assets/earth-surface.webp");
 }
-.mn-world-label {
-  position: absolute; left: 50%; top: calc(100% + 8px); translate: -50% 0; white-space: nowrap;
-  color: var(--ink-2); font: 400 var(--type-micro)/1.3 var(--font-ui); letter-spacing: .08em;
-  opacity: 0; transition: opacity 140ms;
-}
-.mn-world-moon-label { left: var(--mx); top: var(--my); translate: clamp(18px, 3cqmin, 28px) -50%; }
-.mn.is-orbit .mn-world-label { opacity: 1; transition: opacity 380ms ease 850ms; }
 .mn-orbit-phase, .mn-orbit-close {
   appearance: none; background: transparent; border: 0; cursor: pointer; padding: 0 4px;
   position: absolute; min-height: 44px; bottom: 0; opacity: 0;
@@ -116,9 +104,9 @@ html.desk-scrubbing .mn.is-orbit .mn-orb { transition: none; }
 .mn .mn-text { transition: opacity 340ms ease 520ms, visibility 0s; }
 .mn.is-orbit .mn-text { visibility: hidden; opacity: 0; transition: opacity 180ms ease, visibility 0s 180ms; }
 .mn-orbit button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.desk-stage.no-motion .mn :is(.mn-orb, .mn-text, .mn-world, .mn-world-label, .mn-orbit, .mn-orbit-track, .mn-orbit-phase, .mn-orbit-close, .mn-space-surface) { transition: none; }
+.desk-stage.no-motion .mn :is(.mn-orb, .mn-text, .mn-world, .mn-orbit, .mn-orbit-track, .mn-orbit-phase, .mn-orbit-close) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  .desk-face .mn :is(.mn-orb, .mn-text, .mn-world, .mn-world-label, .mn-orbit, .mn-orbit-track, .mn-orbit-phase, .mn-orbit-close, .mn-space-surface) { transition: none; }
+  .desk-face .mn :is(.mn-orb, .mn-text, .mn-world, .mn-orbit, .mn-orbit-track, .mn-orbit-phase, .mn-orbit-close) { transition: none; }
 }
 
 .desk-face[data-face="moon"] .mn-disc {
@@ -327,11 +315,7 @@ html:not(.desk-idle) .desk-face[data-face="moon"] .mn-knob { opacity: 1; transit
     row-gap: var(--space-3);
   }
   .desk-face[data-face="moon"] .mn-stage { grid-area: 1 / 1; --mn-orb-size: min(66cqmin, 40cqh); }
-  .desk-face[data-face="moon"] .mn-orbit { grid-area: 1 / 1 / 3 / 2; --light-angle: 180deg; }
-  .mn-stage { --light-angle: 180deg; }
-  .mn-sun-body { left: var(--ex); top: 13%; }
-  .mn-earth-body { background: none; }
-  .mn-earth-body::before { content: ""; position: absolute; inset: 0; rotate: 90deg; background: url("../../assets/earth-orbit.png") center / contain no-repeat; }
+  .desk-face[data-face="moon"] .mn-orbit { grid-area: 1 / 1 / 3 / 2; }
   .desk-face[data-face="moon"] .mn-text {
     grid-area: 2 / 1;
     align-self: start; justify-self: center;

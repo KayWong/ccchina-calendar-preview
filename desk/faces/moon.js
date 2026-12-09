@@ -337,12 +337,7 @@
     var track = h('div', 'mn-orbit-track');
     el.sun = h('div', 'mn-sun-body');
     el.earth = h('div', 'mn-earth-body');
-    el.sunLabel = h('span', 'mn-world-label');
-    el.earthLabel = h('span', 'mn-world-label');
-    el.moonLabel = h('span', 'mn-world-label mn-world-moon-label');
-    el.sun.append(el.sunLabel);
-    el.earth.append(el.earthLabel);
-    el.world.append(track, el.sun, el.earth, el.moonLabel);
+    el.world.append(track, el.sun, el.earth);
     el.observerLabel = h('button', 'mn-orbit-phase');
     el.observerLabel.type = 'button';
     el.observerLabel.setAttribute('data-explain', 'disc');
@@ -356,6 +351,7 @@
   function setOrbit(open) {
     if (el.orb.getAttribute('aria-expanded') === String(open)) return;
     if (open && state && lastCtx) {
+      el.cameraLight = el.discLight;
       measureOrbit();
       updateOrbit(state.phase);
       // Resolve the close-up camera before starting (or reversing) the transition.
@@ -372,21 +368,30 @@
   function measureOrbit() {
     var width = el.world.clientWidth, height = el.world.clientHeight;
     if (!width || !height || !el.orb.offsetWidth) return;
-    var upright = root.clientHeight > root.clientWidth;
-    var long = upright ? height : width, cross = upright ? width : height;
-    var radius = Math.min(long * .23, cross * .38);
-    var depth = radius * .65;
-    var earthX = width * (upright ? .5 : .64), earthY = height * (upright ? .65 : .51);
-    var moonSize = Math.max(13, Math.min(35, radius * .18));
-    el.geometry = { upright: upright, radius: radius, depth: depth, x: earthX, y: earthY,
+    // Frame both new bodies along the bright limb we saw before pulling back.
+    // Keep the camera axis stable while the date is scrubbed.
+    var u = el.cameraLight || { x: -1, y: 0 };
+    var halfSpan = Math.min(width / (2 * Math.max(.001, Math.abs(u.x))), height / (2 * Math.max(.001, Math.abs(u.y))));
+    var cross = Math.min(width, height), radius = Math.min(halfSpan * .44, cross * .34);
+    var sideSpan = Math.min(width / (2 * Math.max(.001, Math.abs(u.y))), height / (2 * Math.max(.001, Math.abs(u.x))));
+    var depth = Math.min(sideSpan * .55, radius * 1.65);
+    var earthX = width / 2 - u.x * halfSpan * .28, earthY = height / 2 - u.y * halfSpan * .28;
+    var sunSize = Math.min(halfSpan * .66, cross * .59);
+    var sunReach = Math.min((width - sunSize - 12) / (2 * Math.max(.001, Math.abs(u.x))),
+      (height - sunSize - 12) / (2 * Math.max(.001, Math.abs(u.y))));
+    var moonSize = Math.max(38, Math.min(142, radius * .62));
+    el.geometry = { axis: u, radius: radius, depth: depth, x: earthX, y: earthY,
       originX: el.stage.offsetLeft + el.stage.clientWidth / 2 - el.orbit.offsetLeft - el.world.offsetLeft,
       originY: el.stage.offsetTop + el.stage.clientHeight / 2 - el.orbit.offsetTop - el.world.offsetTop };
     var css = el.world.style;
     css.setProperty('--ex', earthX + 'px'); css.setProperty('--ey', earthY + 'px');
-    css.setProperty('--rx', (upright ? depth : radius) + 'px');
-    css.setProperty('--ry', (upright ? radius : depth) + 'px');
-    css.setProperty('--earth-size', Math.max(32, Math.min(95, radius * .47)) + 'px');
-    css.setProperty('--sun-size', Math.min(long * .25, cross * .50) + 'px');
+    css.setProperty('--rx', radius + 'px');
+    css.setProperty('--ry', depth + 'px');
+    css.setProperty('--earth-size', Math.max(56, Math.min(215, radius * .95)) + 'px');
+    css.setProperty('--sun-size', sunSize + 'px');
+    css.setProperty('--sx', (width / 2 + u.x * sunReach) + 'px');
+    css.setProperty('--sy', (height / 2 + u.y * sunReach) + 'px');
+    css.setProperty('--axis-angle', Math.atan2(-u.y, -u.x) + 'rad');
     var scale = moonSize / el.orb.offsetWidth;
     el.world.style.setProperty('--close-zoom', 1 / scale);
     el.orb.style.setProperty('--far-scale', scale);
@@ -396,8 +401,8 @@
   function updateOrbit(phase) {
     var g = el.geometry;
     if (!g) return;
-    var forward = -Math.cos(phase * TAU) * g.radius, side = Math.sin(phase * TAU) * g.depth;
-    var x = g.x + (g.upright ? -side : forward), y = g.y + (g.upright ? forward : side);
+    var forward = Math.cos(phase * TAU) * g.radius, side = Math.sin(phase * TAU) * g.depth;
+    var x = g.x + forward * g.axis.x + side * g.axis.y, y = g.y + forward * g.axis.y - side * g.axis.x;
     el.world.style.setProperty('--mx', x.toFixed(2) + 'px');
     el.world.style.setProperty('--my', y.toFixed(2) + 'px');
     el.wrap.style.setProperty('--pan-x', (x - g.originX).toFixed(2) + 'px');
@@ -420,7 +425,6 @@
     orb.setAttribute('aria-expanded', 'false');
     orb.setAttribute('data-scrub', '');
     orb.append(el.halo, el.night, el.day, el.fast);
-    orb.append(h('div', 'mn-space-surface'));
     stage.append(orb);
     el.stage = stage;
     el.orb = orb;
@@ -662,9 +666,7 @@
       setAttr(el.ruler, 'aria-label', zhUi ? '农历日期' : 'Day of the lunar month');
       setAttr(el.orbit, 'aria-label', zhUi ? '日地月空间视图，大小与距离未按比例' : 'Sun, Earth and Moon. Sizes and distances not to scale.');
       setText(el.orbitClose, zhUi ? '返回月面' : 'Back to Moon');
-      setText(el.sunLabel, zhUi ? '太阳' : 'Sun');
-      setText(el.earthLabel, zhUi ? '地球' : 'Earth');
-      setText(el.moonLabel, zhUi ? '月球' : 'Moon');
+
     }
     var south = ctx.location && ctx.location.lat < 0;
     var sky = skyFor(ctx);
@@ -764,6 +766,7 @@
     var lean = Math.abs(Math.sin(TAU * md.phase)) * (1 - illum);
     var ldx = lightDir ? lightDir.x : (md.phase < 0.5 ? 1 : -1), ldy = lightDir ? lightDir.y : 0, tr = tilt * TAU / 360;
     var hx = ldx * Math.cos(tr) + ldy * Math.sin(tr), hy = -ldx * Math.sin(tr) + ldy * Math.cos(tr);   // on screen, y up
+    el.discLight = { x: hx, y: -hy };
     var ho = (0.12 + 0.88 * Math.pow(illum, 0.7)).toFixed(scrubbing ? 2 : 3), ht = 'translate(' + (lean * hx * 36).toFixed(1) + '%,' + (-lean * hy * 36).toFixed(1) + '%)';
     if (last.ho !== ho) { last.ho = ho; el.halo.style.opacity = ho; }
     if (last.ht !== ht) { last.ht = ht; el.halo.style.transform = ht; }

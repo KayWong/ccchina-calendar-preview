@@ -9,13 +9,13 @@
    Everything else same-origin is stale-while-revalidate. On a local dev host all of it is network-first,
    so edits show on the first reload and the cache is only the offline fallback. Failures are never cached. */
 'use strict';
-var VERSION = 'ccdesk-v12';
+var VERSION = 'ccdesk-v13';
 var DEV = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(self.location.hostname) || /\.(localhost|test)$/.test(self.location.hostname);
 
 var CORE = [
   './', 'tokens.css', 'shell.css', 'shell.js', 'almanac.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  '../lunar-data.js', '../assets/moon-surface.jpg', '../assets/earth-orbit.png', '../assets/sun-orbit.webp'
+  '../lunar-data.js', '../assets/moon-surface.jpg', '../assets/earth-surface.webp', '../assets/sun-surface.webp'
 ];
 var OPTIONAL = ['lunar-ext.js', 'seasonal-data.js'].concat(['day', 'season', 'shichen', 'moon', 'lunisolar', 'xiaohan'].reduce(function (list, id) {
   return list.concat('faces/' + id + '.css', 'faces/' + id + '.js');
