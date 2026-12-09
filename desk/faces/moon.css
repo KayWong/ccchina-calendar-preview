@@ -1,0 +1,267 @@
+/* CCChina Desk — face `moon` 月. Everything is scoped under the face root, which is a size container. */
+
+.desk-face[data-face="moon"] .mn {
+  position: absolute; inset: 0;
+  box-sizing: border-box;
+  padding: var(--safe);
+  padding-top: max(var(--safe), 9cqh, 56px);       /* the shell's running head */
+  padding-bottom: max(var(--safe), 9cqh, 48px);    /* the shell's page dots */
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  column-gap: var(--space-4);
+  row-gap: var(--space-3);
+  color: var(--ink);
+  overflow: clip;                                  /* the halo spills past the edge by design */
+}
+
+/* The turn that puts the zenith up for this observer. Registered as an angle so it can ease: the true tilt
+   drifts by a fraction of a degree a minute, but at moonrise, moonset or a change of place it moves a lot at
+   once, and that should be a calm turn of the whole disc, not a snap. It inherits, so the night, day and
+   scrub bitmaps share one and the same turn. moon.js holds the value still while time is being scrubbed, so
+   nothing here lags under a finger. */
+@property --mn-tilt { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+
+/* ── The Moon ─────────────────────────────────────────────────────────────────────────────── */
+.desk-face[data-face="moon"] .mn-stage {
+  grid-area: 1 / 1;
+  display: grid; place-items: center;
+  min-width: 0; min-height: 0;
+}
+.desk-face[data-face="moon"] .mn-orb {
+  position: relative;
+  width: min(60cqmin, 100%);
+  aspect-ratio: 1;
+  border-radius: 50%;                               /* the focus ring follows the limb */
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out), --mn-tilt var(--dur-slow) var(--ease-out);
+}
+.desk-face[data-face="moon"] .mn.is-ready .mn-orb,
+.desk-face[data-face="moon"] .mn.is-ready .mn-orb:active { opacity: 1; }   /* pressing the Moon to drag it must not dim it */
+
+.desk-face[data-face="moon"] .mn-disc {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity var(--dur-light) var(--ease-out);
+}
+/* The day bitmap carries a margin for the wash around the lit limb: 12% of the disc on every side (DAY_PAD). */
+.desk-face[data-face="moon"] .mn-disc-day { inset: -12%; width: 124%; height: 124%; }
+.desk-face[data-face="moon"] .mn-orb[data-mode="night"] .mn-disc-night,
+.desk-face[data-face="moon"] .mn-orb[data-mode="day"] .mn-disc-day { opacity: 1; }
+/* While time is being scrubbed a small bitmap stands in (CSS-scaled); the full one cross-fades back at rest. */
+.desk-face[data-face="moon"] .mn-disc-fast { transition: opacity 320ms var(--ease-out); }
+.desk-face[data-face="moon"] .mn-disc-fast.is-day { inset: -12%; width: 124%; height: 124%; }
+.desk-face[data-face="moon"] .mn-orb.is-fast .mn-disc-fast { opacity: 1; transition-duration: 90ms; }
+.desk-face[data-face="moon"] .mn-orb.is-fast[data-mode] .mn-disc-night,
+.desk-face[data-face="moon"] .mn-orb.is-fast[data-mode] .mn-disc-day { opacity: 0; transition-duration: 90ms; }
+.desk-face[data-face="moon"] .mn-orb.is-settling .mn-disc { transition-duration: 320ms; }
+/* The disc is turned so the zenith is up for this observer (moon.js sets --mn-tilt from the parallactic angle). */
+.desk-face[data-face="moon"] .mn-disc { transform: rotate(var(--mn-tilt, 0deg)); }
+
+/* Night: a restrained halo. --glow is transparent by day, so this simply is not there on paper. */
+.desk-face[data-face="moon"] .mn-halo {
+  position: absolute; inset: -58%;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle closest-side,
+      var(--glow) 0%,
+      color-mix(in srgb, var(--glow) 92%, transparent) 38%,
+      color-mix(in srgb, var(--glow) 78%, transparent) 46%,
+      color-mix(in srgb, var(--glow) 52%, transparent) 55%,
+      color-mix(in srgb, var(--glow) 28%, transparent) 66%,
+      color-mix(in srgb, var(--glow) 11%, transparent) 80%,
+      color-mix(in srgb, var(--glow) 3%, transparent) 92%,
+      transparent 100%);
+  opacity: 0;
+  transition: opacity var(--dur-light) var(--ease-out);
+}
+/* At rest the halo's lean follows the same calm turn; while time is scrubbed it stays 1:1 with the light. */
+html:not(.desk-scrubbing) .desk-face[data-face="moon"] .mn-halo {
+  transition: opacity var(--dur-light) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+}
+
+/* ── Words ────────────────────────────────────────────────────────────────────────────────── */
+.desk-face[data-face="moon"] .mn-text {
+  grid-area: 1 / 2;
+  align-self: center; justify-self: start;
+  display: flex; align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+/* The mark (seal / 晦) hangs below the title without taking part in layout, so nothing moves when it appears. */
+.desk-face[data-face="moon"] .mn-head { position: relative; flex: none; }
+.desk-face[data-face="moon"] .mn-title {
+  margin: 0;
+  writing-mode: vertical-rl;
+  font: 400 calc(var(--type-title) * 1.3) / 1 var(--font-zh-display);
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.desk-face[data-face="moon"] .mn-title-text { display: block; }
+.desk-face[data-face="moon"] .mn-mark {
+  position: absolute; top: calc(100% + var(--space-1)); left: 50%;
+  transform: translateX(-50%);
+  display: block; line-height: 0;
+  font-size: var(--type-body);                     /* the shared seal is 1.5em tall */
+}
+.desk-face[data-face="moon"] .mn-mark[hidden] { display: none; }
+.desk-face[data-face="moon"] .mn-hui {
+  display: block;
+  font: 400 var(--type-body) / 1.5 var(--font-zh-display);
+  color: var(--ink-2);
+}
+
+.desk-face[data-face="moon"] .mn-info {
+  display: flex; flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-top: 0.35cqmin;
+  border-left: 1px solid var(--hairline);
+  padding-left: var(--space-3);
+}
+.desk-face[data-face="moon"] .mn-info p { margin: 0; }
+.desk-face[data-face="moon"] .mn-info [hidden] { display: none; }
+.desk-face[data-face="moon"] .mn-gloss {
+  font: 400 var(--type-micro) / 1.3 var(--font-ui);
+  letter-spacing: var(--tracking-caps); text-transform: uppercase;
+  color: var(--ink-2);
+}
+.desk-face[data-face="moon"] .mn-phase {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  column-gap: 0.7em;
+  font: 400 var(--type-body) / 1.25 var(--font-ui);
+  color: var(--ink-2);
+}
+.desk-face[data-face="moon"] .mn-phase-zh {
+  font-family: var(--font-zh-display);
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+.desk-face[data-face="moon"] .mn-illum {
+  display: flex; align-items: baseline; column-gap: 0.6em; flex-wrap: wrap;
+  margin-top: var(--space-1) !important;
+}
+.desk-face[data-face="moon"] .mn-pct {
+  font: 300 var(--type-title) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.desk-face[data-face="moon"] .mn-illum-label {
+  font: 400 var(--type-micro) / 1 var(--font-ui);
+  letter-spacing: var(--tracking-caps); text-transform: uppercase;
+  color: var(--ink-2);
+}
+.desk-face[data-face="moon"] .mn-next {
+  font: 400 var(--type-caption) / 1.4 var(--font-ui);
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+.desk-face[data-face="moon"] .mn-next-zh { font-family: var(--font-zh-display); color: var(--ink); }
+
+/* ── Lunar-month ruler (a slider: drag it to move through the month) ───────────────────────── */
+.desk-face[data-face="moon"] .mn-ruler {
+  grid-area: 2 / 1 / 3 / 3;
+  --tick: clamp(5px, 1.1cqmin, 12px);
+  position: relative;
+  height: calc(var(--tick) * 2.2);
+  margin-bottom: calc(var(--type-micro) * 1.2 + var(--space-1));   /* room for the labels hanging below */
+}
+.desk-face[data-face="moon"] .mn-ruler[hidden] { display: none; }
+.desk-face[data-face="moon"] .mn-ruler:active { opacity: 1; }
+/* Hit area: at least 44 px tall, and a little past both ends so the first and last day can be grabbed. */
+.desk-face[data-face="moon"] .mn-ruler::after {
+  content: ""; position: absolute;
+  inset: -20px -12px calc(-1 * (var(--type-micro) * 1.2 + var(--space-1) + 6px)) -12px;
+}
+.desk-face[data-face="moon"] .mn-ticks {
+  position: absolute; inset: 0;
+  display: flex; justify-content: space-between; align-items: flex-end;
+}
+.desk-face[data-face="moon"] .mn-tick {
+  position: relative; flex: none;
+  width: 1px; height: var(--tick);
+  background: var(--hairline);
+}
+.desk-face[data-face="moon"] .mn-tick.is-past { background: var(--ink-3); }
+.desk-face[data-face="moon"] .mn-tick.is-major { height: calc(var(--tick) * 1.5); }
+.desk-face[data-face="moon"] .mn-tick.is-today {
+  width: 2px; height: calc(var(--tick) * 2.2);
+  margin-inline: -0.5px;
+  background: var(--accent);
+}
+.desk-face[data-face="moon"] .mn-tick-label {
+  position: absolute; top: calc(100% + var(--space-1)); left: 50%;
+  transform: translateX(-50%);
+  display: flex; align-items: baseline; gap: 0.5em;
+  white-space: nowrap;
+  font: 400 var(--type-micro) / 1.2 var(--font-ui);
+  color: var(--ink-2);
+}
+.desk-face[data-face="moon"] .mn-tick-label.is-first { left: 0; transform: none; }
+.desk-face[data-face="moon"] .mn-tick-label.is-last { left: auto; right: 0; transform: none; }
+.desk-face[data-face="moon"] .mn-tick-zh { font-family: var(--font-zh-ui); letter-spacing: 0.18em; }
+.desk-face[data-face="moon"] .mn-tick-en { letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.desk-face[data-face="moon"] .mn-tick-label.is-today { color: var(--ink); }
+/* The handle: a small ring riding above the ruler. Absent when the display is idle; under the finger,
+   continuously, while time is scrubbed; it glides back to today's tick afterwards. */
+.desk-face[data-face="moon"] .mn-knob {
+  position: absolute; left: 0; bottom: calc(100% + 3px);
+  width: 0; height: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 900ms var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.desk-face[data-face="moon"] .mn-knob::before {
+  content: ""; position: absolute; left: -5.5px; bottom: 0;
+  width: 11px; height: 11px; box-sizing: border-box;
+  border: 1.5px solid var(--accent); border-radius: 50%;
+  background: var(--paper);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+html:not(.desk-idle) .desk-face[data-face="moon"] .mn-knob { opacity: 1; transition: opacity 240ms var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.desk-face[data-face="moon"] .mn-ruler.is-scrubbing .mn-knob { opacity: 1; transition: opacity 120ms var(--ease-out); }   /* 1:1 with time */
+.desk-face[data-face="moon"] .mn-ruler.is-scrubbing .mn-knob::before { transform: scale(1.25); }
+
+/* ── 中文 (ctx.lang === 'zh'): no glosses; the Latin-caps labels become spaced Chinese labels ───────────── */
+.desk-face[data-face="moon"] .mn[data-lang="zh"] .mn-gloss,
+.desk-face[data-face="moon"] .mn[data-lang="zh"] .mn-illum-label {
+  font-family: var(--font-zh-ui);
+  letter-spacing: var(--tracking-zh); text-transform: none;
+}
+.desk-face[data-face="moon"] .mn[data-lang="zh"] .mn-phase { font-family: var(--font-zh-display); }
+.desk-face[data-face="moon"] .mn[data-lang="zh"] .mn-next { font-family: var(--font-zh-ui); letter-spacing: 0.06em; }
+.desk-face[data-face="moon"] .mn[data-lang="zh"] .mn-next-zh { margin-inline: 0.12em; }
+
+/* ── Portrait: Moon above, words below ────────────────────────────────────────────────────── */
+@container (aspect-ratio < 1/1) {
+  .desk-face[data-face="moon"] .mn {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr) auto;
+    row-gap: var(--space-3);
+  }
+  .desk-face[data-face="moon"] .mn-stage { grid-area: 1 / 1; }
+  .desk-face[data-face="moon"] .mn-orb { width: min(66cqmin, 40cqh); }
+  .desk-face[data-face="moon"] .mn-text {
+    grid-area: 2 / 1;
+    align-self: start; justify-self: center;
+    flex-direction: column; align-items: center;
+    gap: var(--space-3);
+  }
+  .desk-face[data-face="moon"] .mn-title { writing-mode: horizontal-tb; }
+  .desk-face[data-face="moon"] .mn-mark {
+    top: 50%; left: calc(100% + var(--space-2));
+    transform: translateY(-50%);
+  }
+  .desk-face[data-face="moon"] .mn-info {
+    align-items: center; text-align: center;
+    border-left: 0; padding-left: 0; padding-top: 0;
+  }
+  .desk-face[data-face="moon"] .mn-phase,
+  .desk-face[data-face="moon"] .mn-illum { justify-content: center; }
+  .desk-face[data-face="moon"] .mn-ruler { grid-area: 3 / 1; }
+}

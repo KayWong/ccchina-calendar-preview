@@ -1,0 +1,114 @@
+/* A borderless calendar on a continuous paper canvas. Format previews: ?layout=spread and ?layout=portrait. */
+body.desk-mode{--paper:#fbfaf4;--ink:#343a36;--muted:#686d65;--red:#a64939;background:var(--paper);color:var(--ink)}
+.desk-mode>.site-header,.desk-mode>.daily-footer,.desk-mode>.skip-link{display:none}
+.desk-mode main{outline:none;min-height:100svh}
+.desk-scene{position:relative;isolation:isolate;min-height:100svh;display:grid;place-items:center;padding:54px 44px 60px;overflow:hidden;background:var(--paper)}
+.desk-scene:before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.13;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23908770' filter='url(%23n)' opacity='.35' d='M0 0h180v180H0z'/%3E%3C/svg%3E");mix-blend-mode:multiply}
+.desk-calendar{position:relative;isolation:isolate;container-type:inline-size}
+.desk-calendar.spread{width:min(1060px,calc((100svh - 124px)*1.46),calc(100vw - 100px))}
+.desk-calendar.portrait{width:min(438px,calc((100svh - 105px)*.66),calc(100vw - 44px));min-width:300px}
+.calendar-paper{position:relative;display:grid;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.spread .calendar-paper{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);aspect-ratio:1.46}
+.date-leaf,.scene-leaf{position:relative;container-type:inline-size;min-width:0;min-height:0}
+.spread .date-leaf{background:transparent}
+.scene-leaf{background:transparent;border:0}
+.scene-leaf:before{content:'';position:absolute;top:8%;bottom:5%;left:0;width:1px;background:linear-gradient(transparent,#8d968324 20%,#8d968324 80%,transparent);pointer-events:none}
+.leaf-inner{height:100%;position:relative;display:flex;flex-direction:column}
+.spread .leaf-inner{padding:10cqw 11cqw 4cqw}
+.printed-heading{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--ink)}
+.printed-month{display:flex;flex-direction:column;gap:3px}
+.printed-month>span{font-size:clamp(12px,3cqw,15px);letter-spacing:.12em;color:var(--muted)}
+.printed-month strong{font:400 clamp(23px,6cqw,31px)/1.15 Georgia,serif}
+.printed-month-zh{font-family:'Noto Serif SC',serif;font-size:clamp(16px,4.2cqw,22px);letter-spacing:.13em;writing-mode:vertical-rl}
+.date-reading{position:relative;text-align:center;padding-top:1cqw}
+.printed-date{position:relative;height:45cqw;display:flex;align-items:center;justify-content:center}
+.printed-date h1{font:400 43cqw/.85 Georgia,'Times New Roman',serif;letter-spacing:-.065em;color:var(--red);margin:0;padding:0 .065em 2cqw 0;font-variant-numeric:lining-nums tabular-nums}
+.printed-seal{position:absolute;right:0;top:12cqw;color:var(--red);border:1px solid currentColor;border-radius:2px;font:500 clamp(12px,3.2cqw,17px)/1.15 'Noto Serif SC',serif;padding:3px 2px;transform:rotate(2deg);opacity:.9}
+.printed-weekday{display:flex;justify-content:center;align-items:baseline;gap:14px;font-size:clamp(14px,3.7cqw,19px);letter-spacing:.035em}
+.printed-weekday [lang]{font:400 clamp(13px,3.2cqw,17px)/1.5 'Noto Serif SC',serif;letter-spacing:.12em}
+.printed-lunar{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:2cqw auto 0;padding:2px 8px;min-height:44px;border:0;background:none;color:var(--muted);cursor:pointer}
+.printed-lunar [lang]{font:400 clamp(14px,3.7cqw,19px)/1.4 'Noto Serif SC',serif;letter-spacing:.16em;color:var(--ink)}
+.printed-lunar>span:last-child{font-size:12px;letter-spacing:.03em}
+.paper-notes{margin-top:auto;position:relative}
+.printed-rituals{display:grid;grid-template-columns:1fr 1fr;gap:5cqw;padding-top:4cqw;border-top:1px solid #bbbeb04d}
+.printed-rituals>div{display:flex;gap:3cqw;align-items:flex-start}
+.printed-rituals>div+div{border-left:1px solid #bfc2b354;padding-left:4cqw}
+.printed-symbol{font:400 7cqw/1.2 'Noto Serif SC',serif;color:var(--red)}
+.printed-symbol.ji{color:#687568}
+.printed-rituals strong{display:block;font:400 clamp(16px,4.2cqw,21px)/1.5 'Noto Serif SC',serif;letter-spacing:.1em}
+.printed-rituals div div>span{display:block;font-size:clamp(12px,2.8cqw,14px);line-height:1.5;color:var(--muted);margin-top:3px;text-wrap:balance}
+.printed-footnote{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:2cqw;font-size:12px;color:var(--muted)}
+.printed-footnote button{font:inherit;color:inherit;border:0;background:none;padding:8px 0;min-height:40px;cursor:pointer}
+.printed-term{font-size:12px;letter-spacing:.04em;color:#796b55}
+.printed-colophon{display:flex;align-items:center;justify-content:space-between;margin-top:4cqw;gap:12px}
+.printed-colophon>button{font:600 20px/1 'DM Sans',sans-serif;letter-spacing:-1px;min-height:40px;color:var(--ink);padding:0;border:0;background:none;cursor:pointer}
+.colophon-dot{color:var(--red)}
+.printed-colophon>span{font-size:10px;letter-spacing:.18em;color:var(--muted)}
+.scene-kicker{font-size:11px;letter-spacing:.18em;color:var(--muted);margin:2cqw 0 7cqw}
+.landscape-print{margin:0}
+.calendar-landscape{display:block;width:100%;height:auto;object-fit:cover;filter:saturate(.72);background:#cdd7cf}
+.landscape-print>.calendar-landscape{aspect-ratio:1.5;object-position:50% 45%;height:auto}
+.landscape-print figcaption{margin-top:4cqw;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.printed-place{display:flex;align-items:center;gap:3cqw;color:var(--ink);padding:0;border:0;background:none;text-align:left;cursor:pointer;min-height:48px}
+.printed-place>[lang]{font:400 clamp(25px,7.4cqw,37px)/1.25 'Noto Serif SC',serif;letter-spacing:.13em;white-space:nowrap}
+.printed-place>span:last-child{font-size:clamp(13px,3.3cqw,16px);line-height:1.4;letter-spacing:.015em}
+.printed-place small{display:block;font-size:12px;margin-top:3px;color:var(--muted)}
+.landscape-caption{writing-mode:vertical-rl;font:400 14px/1.5 'Noto Serif SC',serif;letter-spacing:.12em;color:#7a7c6c}
+.scene-line{font:400 clamp(22px,5.5cqw,28px)/1.25 Georgia,serif;letter-spacing:-.02em;color:#586051;margin:5cqw 0 0}
+.printed-weather{display:flex;align-items:flex-start;gap:9px;color:var(--ink);font-size:clamp(12px,3cqw,15px);line-height:1.4;margin-top:4cqw}
+.printed-weather svg{width:18px;height:18px;stroke-width:1.2;flex:none;margin-top:1px}
+.printed-weather small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.scene-colophon{margin-top:auto;padding-top:2cqw;display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:12px}
+.scene-colophon>span{font-family:'Noto Serif SC',serif;letter-spacing:.17em}
+.scene-colophon button{border:0;padding:8px 0;background:none;color:inherit;font-size:12px;cursor:pointer;min-height:40px}
+.paper-edge{position:absolute;top:35%;height:30%;width:44px;min-width:44px;border:0;padding:0;z-index:4;background:none;cursor:pointer;color:#636c5d}
+.paper-edge.previous{left:0}.paper-edge.next{right:0}
+.paper-edge span{display:block;width:2px;height:25px;margin:auto;background:currentColor;border-radius:2px;opacity:.27;transition:opacity .2s}
+.paper-edge:hover span,.paper-edge:focus-visible span{opacity:1}
+.paper-edge:disabled{opacity:.2;cursor:default}
+.return-to-today{position:absolute;top:calc(100% + 30px);left:50%;transform:translateX(-50%);border:0;border-bottom:1px solid #63726555;background:none;padding:5px 12px;min-height:40px;color:#4a584b;font-size:13px;white-space:nowrap;cursor:pointer}
+.desk-calendar button:focus-visible{outline:2px solid var(--red);outline-offset:3px;border-radius:2px}
+.portrait .calendar-paper{display:block}
+.portrait .leaf-inner{min-height:154cqw;padding:0}
+.portrait-face{position:relative;display:flex;flex-direction:column;height:calc(70cqw + 172px);padding:10cqw 9cqw 0;isolation:isolate}
+.portrait-landscape{position:absolute;inset:0;z-index:-1;overflow:hidden;mask-image:linear-gradient(to right,transparent,#000 13%,#000 87%,transparent);-webkit-mask-image:linear-gradient(to right,transparent,#000 13%,#000 87%,transparent)}
+.portrait-landscape img{width:100%;height:100%;object-fit:cover;object-position:50% 50%;filter:saturate(.65)}
+.portrait-landscape:after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,#fbfaf4fc 0%,#fbfaf4f5 22%,#fbfaf4e8 40%,#fbfaf4ca 57%,#fbfaf426 73%,#fbfaf414 77%,#fbfaf4eb 92%,#fbfaf4 100%)}
+.portrait .printed-date{height:42cqw}
+.portrait .printed-date h1{font-size:45cqw}
+.portrait .printed-seal{top:11cqw;right:2cqw}
+.portrait .date-reading{padding-top:1cqw}
+.portrait .printed-lunar{margin-top:2cqw;color:#394a43;text-shadow:0 1px 9px #fbfaf4}
+.portrait .printed-weekday{color:#2f3b33;text-shadow:0 1px 8px #fbfaf4}
+.portrait-place{margin-top:auto;padding-bottom:3cqw;position:relative}
+.portrait .printed-place{gap:3cqw}
+.portrait .printed-place>[lang]{font-size:6cqw}
+.portrait .printed-place>span:last-child{font-size:13px}
+.portrait .printed-place small{display:inline;margin:0 0 0 7px;font-size:11px}
+.portrait .printed-weather{margin-top:1cqw;font-size:12px;align-items:center}
+.portrait .printed-weather small{font-size:11px;margin-top:1px}
+.portrait .printed-weather svg{width:16px;height:16px}
+.portrait .paper-notes{margin:0;padding:1cqw 9cqw 4cqw;flex:1;background:transparent}
+.portrait .printed-rituals{padding-top:4cqw}
+.portrait .printed-footnote{margin-top:1cqw}
+.portrait .printed-colophon{margin-top:2cqw}
+.portrait .printed-colophon>button{font-size:19px}
+.portrait-scene{padding-top:38px;padding-bottom:58px}
+.turn-forward{animation:paper-next .32s ease-out}.turn-back{animation:paper-prev .32s ease-out}
+@keyframes paper-next{0%{opacity:.65;transform:translateX(5px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes paper-prev{0%{opacity:.65;transform:translateX(-5px)}100%{opacity:1;transform:translateX(0)}}
+@media(max-width:600px){.desk-scene{padding:33px 20px 51px}.desk-calendar.portrait{width:calc(100vw - 40px);max-width:430px;min-width:0}.portrait .leaf-inner{min-height:154cqw}.paper-edge{min-width:44px;width:44px}.portrait .printed-rituals{gap:3cqw}.portrait .printed-rituals>div{gap:2cqw}.portrait .printed-colophon>span{font-size:10px}.desk-calendar.spread{width:calc(100vw - 32px)}.spread .leaf-inner{padding:9cqw 8cqw 4cqw}.spread .printed-rituals{grid-template-columns:1fr}.spread .printed-rituals>div+div{border:0;padding:0}.spread .printed-seal{display:none}.spread .scene-kicker{font-size:9px;letter-spacing:.04em}.spread .printed-colophon>span{display:none}}
+@media(prefers-reduced-motion:reduce){.turn-forward,.turn-back{animation:none}.paper-edge span{transition:none}}
+
+.spread .printed-rituals div div>span{font-size:12px}.spread .printed-rituals strong{font-size:clamp(16px,4cqw,20px)}
+.spread .printed-footnote{margin-top:1cqw}.spread .printed-colophon{margin-top:2cqw}.spread .scene-line{font-size:clamp(21px,5cqw,26px)}
+@media(max-width:600px){.portrait .paper-edge{width:44px;min-width:44px;top:24%;height:20%}}
+/* Preserve the printed footer on shallow screens and forced preview widths. */
+.spread .calendar-paper{min-height:calc(50cqw + 190px)}
+@media(max-width:700px){.spread .calendar-paper{aspect-ratio:auto;grid-template-rows:auto}.spread .leaf-inner{height:auto;min-height:100%}.spread .printed-footnote{align-items:flex-start}.spread .printed-colophon{margin-top:auto;padding-top:14px}.spread .printed-weather{display:block}.spread .printed-weather svg{margin-bottom:5px}}
+.spread .calendar-paper{width:100%;aspect-ratio:auto;min-height:68.5cqw;grid-template-rows:auto}
+.spread .leaf-inner{height:auto;min-height:100%}
+/* Footer entry to the always-on desk page (desk/). Matches the footer buttons beside it. */
+.daily-footer a{display:inline-flex;align-items:center;min-height:36px;padding:6px 0;font-size:12px;color:var(--muted);text-decoration:none}
+.daily-footer a:hover{color:var(--red)}
+@media(max-width:760px){.daily-footer a{min-height:44px}}

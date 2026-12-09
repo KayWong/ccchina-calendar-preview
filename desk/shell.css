@@ -1,0 +1,457 @@
+/* CCChina Desk — shell: stage, pager, light, grain, disappearing chrome, settings sheet.
+   Faces style themselves; nothing here reaches inside a .desk-face. */
+
+/* ── Appearance cross-fade ────────────────────────────────────────────────────────────────
+   The colour tokens are registered as real colours, so the TOKENS transition on <html> and every
+   face that reads them (fills, strokes, shadows, gradients) is carried along for free. */
+@property --paper        { syntax: '<color>'; inherits: true; initial-value: #f6f2e8; }
+@property --paper-raised { syntax: '<color>'; inherits: true; initial-value: #fbf8f1; }
+@property --paper-sunk   { syntax: '<color>'; inherits: true; initial-value: #ece6d8; }
+@property --ink          { syntax: '<color>'; inherits: true; initial-value: #23241f; }
+@property --ink-2        { syntax: '<color>'; inherits: true; initial-value: #6d6a60; }
+@property --ink-3        { syntax: '<color>'; inherits: true; initial-value: #8a867a; }
+@property --hairline     { syntax: '<color>'; inherits: true; initial-value: rgba(35, 36, 31, .14); }
+@property --cinnabar     { syntax: '<color>'; inherits: true; initial-value: #b83e30; }
+@property --gold         { syntax: '<color>'; inherits: true; initial-value: #a8843a; }
+@property --shadow       { syntax: '<color>'; inherits: true; initial-value: rgba(60, 48, 30, .16); }
+@property --glow         { syntax: '<color>'; inherits: true; initial-value: rgba(255, 244, 214, 0); }
+@property --accent       { syntax: '<color>'; inherits: true; initial-value: #b83e30; }
+
+/* .desk-ready is added a frame after first paint, so the page never fades in from the wrong paper. */
+html.desk-ready {
+  transition:
+    --paper var(--dur-light) var(--ease-in-out), --paper-raised var(--dur-light) var(--ease-in-out),
+    --paper-sunk var(--dur-light) var(--ease-in-out), --ink var(--dur-light) var(--ease-in-out),
+    --ink-2 var(--dur-light) var(--ease-in-out), --ink-3 var(--dur-light) var(--ease-in-out),
+    --hairline var(--dur-light) var(--ease-in-out), --cinnabar var(--dur-light) var(--ease-in-out),
+    --gold var(--dur-light) var(--ease-in-out), --shadow var(--dur-light) var(--ease-in-out),
+    --glow var(--dur-light) var(--ease-in-out), --accent var(--dur-light) var(--ease-in-out);
+}
+
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body {
+  position: fixed; inset: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.desk { position: absolute; inset: 0; overflow: hidden; }
+
+/* ── Light: one wash that turns with the sun, one cool vignette for the night ────────────── */
+.desk-light, .desk-grain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.desk-light-day {
+  /* A square larger than the screen's diagonal; the shell rotates it so its top faces the light.
+     The screen only ever sees the middle of the gradient, which keeps it a whisper. */
+  position: absolute; left: 50%; top: 50%;
+  width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax;
+  background: linear-gradient(to bottom,
+    rgba(255, 251, 238, .62) 18%, rgba(255, 251, 238, 0) 50%,
+    rgba(92, 70, 38, 0) 52%, rgba(92, 70, 38, .075) 82%);
+  opacity: 0;
+  transition: opacity var(--dur-light) linear, transform var(--dur-light) linear;
+  will-change: transform, opacity;
+}
+.desk-light-night {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(120% 90% at 50% 42%, rgba(150, 172, 210, .06) 0%, rgba(150, 172, 210, 0) 58%),
+    radial-gradient(140% 120% at 50% 46%, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, .46) 100%);
+  opacity: 0;
+  transition: opacity var(--dur-light) linear;
+}
+[data-appearance="night"] .desk-light-night { opacity: 1; }
+
+/* Paper grain: static fractal noise, dark flecks by day, the same flecks inverted by night. */
+.desk-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 -.13'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+  opacity: .15;
+  transition: opacity var(--dur-light) linear;
+}
+[data-appearance="night"] .desk-grain { filter: invert(1); opacity: .075; }
+
+/* ── Stage (burn-in drift) › pager › track › faces ───────────────────────────────────────── */
+.desk-stage {
+  position: absolute; inset: 0;
+  transition: transform 9s var(--ease-in-out);   /* a couple of pixels over nine seconds: never seen */
+}
+.desk-stage.no-motion { transition: opacity 200ms ease; }
+.desk-pager {
+  position: absolute; inset: 0; overflow: hidden;
+  touch-action: pan-y pinch-zoom;                /* horizontal drags are ours */
+  -webkit-user-select: none; user-select: none;
+  outline: none;
+}
+.desk-track { position: absolute; inset: 0; will-change: transform; }
+.desk-face {
+  position: absolute; top: 0; left: calc(var(--i, 0) * 100%);
+  width: 100%; height: 100%;
+  container-type: size;
+  overflow: clip;
+  visibility: hidden;                            /* off-screen faces do not paint */
+}
+.desk-face.is-near { visibility: visible; }
+.desk-dragging, .desk-dragging * { cursor: grabbing !important; }
+
+/* Reduced motion: faces are stacked and cross-fade; nothing slides. */
+.desk-pager.is-fade .desk-track { transform: none !important; }
+.desk-pager.is-fade .desk-face {
+  left: 0; opacity: 0; visibility: hidden;
+  transition: opacity 320ms ease, visibility 0s linear 320ms;
+}
+.desk-pager.is-fade .desk-face.is-current {
+  opacity: 1; visibility: visible;
+  transition: opacity 320ms ease, visibility 0s;
+}
+
+.desk-empty {
+  position: absolute; inset: 0; margin: 0;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; align-content: center;
+  text-align: center; padding: 24px; box-sizing: border-box;
+  color: var(--ink-2); font: 400 15px/1.6 var(--font-ui); letter-spacing: .02em;
+}
+.desk-empty[hidden] { display: none; }
+[data-lang="zh"] .desk-empty { font-family: var(--font-zh-ui); letter-spacing: .12em; }
+
+/* ── Running head ────────────────────────────────────────────────────────────────────────
+   Lives on the stage (so it drifts with it) but outside the pager (so it never slides) and outside the
+   chrome (so it never fades). It occupies exactly the band every face keeps free at its top:
+   max(var(--safe), 9cqh, 56px) — written here against the stage, which is the same box as a face. */
+.desk-head {
+  position: absolute; left: 0; right: 0; top: 0;
+  height: max(var(--safe), 9%, 56px);
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; white-space: nowrap; pointer-events: none;
+  font: 400 var(--type-micro)/1 var(--font-ui);
+  letter-spacing: var(--tracking-caps); text-transform: uppercase;
+  color: var(--ink-2);
+}
+.desk-head time { display: flex; align-items: baseline; gap: 2.2em; }
+.desk-head-preview {
+  appearance: none; border: 0; background: none; margin: 0 0 0 2.2em; padding: 10px 0;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--accent);
+  pointer-events: auto; cursor: pointer; border-radius: 4px;
+}
+.desk-head-preview[hidden] { display: none; }
+.desk-head-preview:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.desk-head-clock { color: var(--ink); font-variant-numeric: tabular-nums lining-nums; letter-spacing: .08em; }
+/* 中文页眉：2026年12月9日 周三 — PingFang, a little air between characters, no Latin-caps tracking. */
+[data-lang="zh"] .desk-head { font-family: var(--font-zh-ui); letter-spacing: .1em; text-transform: none; }
+[data-lang="zh"] .desk-head-date { font-variant-numeric: lining-nums; word-spacing: .3em; }
+[data-lang="zh"] .desk-head-clock { font-family: var(--font-ui); }
+
+/* ── The seal (markup from CCDesk.seal) ──────────────────────────────────────────────────
+   Size it with font-size on the seal or its parent: one character is 1.5em tall and square; two characters
+   are 2.8em tall and 100:185. Never set width and height independently. */
+.desk-seal {
+  display: inline-block; flex: none; vertical-align: middle;
+  height: 1.5em; width: auto; aspect-ratio: 1 / 1;
+  overflow: visible;
+}
+.desk-seal[data-chars="2"] { height: 2.8em; aspect-ratio: 100 / 185; }
+.desk-seal path { fill: var(--cinnabar); }
+.desk-seal text {
+  fill: var(--paper);
+  font-family: var(--font-zh-display); font-weight: 900; font-style: normal;
+  letter-spacing: 0; text-rendering: geometricPrecision;
+  -webkit-user-select: none; user-select: none;
+}
+
+/* ── Chrome that disappears ──────────────────────────────────────────────────────────────── */
+.desk-chrome {
+  position: absolute; inset: 0; pointer-events: none;
+  transition: opacity 240ms var(--ease-out);     /* comes back quickly … */
+}
+.desk-chrome > * { pointer-events: auto; }
+.desk-idle .desk-chrome { opacity: 0; transition: opacity 900ms var(--ease-out); }  /* … leaves slowly */
+.desk-idle .desk-chrome > * { pointer-events: none; }  /* first touch only wakes the chrome */
+.desk-idle, .desk-idle * { cursor: none !important; }
+
+.desk-dots {
+  position: absolute; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex; margin: 0; padding: 0;
+}
+.desk-dots[hidden] { display: none; }
+.desk-dot {
+  appearance: none; border: 0; background: none; padding: 0; margin: 0;
+  width: 32px; height: 40px; display: grid; place-items: center; cursor: pointer;   /* 32 px target, 7 px dot */
+  border-radius: 8px;
+}
+.desk-dot::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--ink); opacity: .2;
+  transition: opacity 200ms ease, transform 200ms var(--ease-out);
+}
+.desk-dot[aria-current="true"]::before { opacity: .78; }
+.desk-dot:active::before { transform: scale(.8); }
+
+.desk-settings-btn {
+  appearance: none; border: 0; background: none; padding: 0;
+  position: absolute; right: calc(8px + env(safe-area-inset-right)); bottom: calc(2px + env(safe-area-inset-bottom));
+  width: 44px; height: 44px; display: grid; place-items: center;
+  color: var(--ink-2); cursor: pointer; border-radius: 12px;
+  transition: color 160ms ease, transform 140ms var(--ease-out);
+}
+.desk-settings-btn svg { width: 18px; height: 18px; display: block; }
+.desk-settings-btn:active { transform: scale(.94); }
+.desk-settings-btn[aria-expanded="true"] { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .desk-settings-btn:hover { color: var(--ink); }
+  .desk-dot:hover::before { opacity: .45; }
+  .desk-dot[aria-current="true"]:hover::before { opacity: .78; }
+}
+
+.desk-chrome :focus-visible,
+.desk-sheet a:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+/* ── Settings: a small quiet sheet that grows out of its button ──────────────────────────── */
+.desk-sheet {
+  position: absolute;
+  right: calc(12px + env(safe-area-inset-right)); bottom: calc(50px + env(safe-area-inset-bottom));
+  width: min(360px, calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height: calc(100% - 62px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  box-sizing: border-box; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin; scrollbar-color: var(--hairline) transparent;
+  padding: 4px 16px;
+  background: var(--paper-raised);
+  border: 1px solid var(--hairline); border-radius: 16px;
+  box-shadow: 0 18px 48px -12px var(--shadow), 0 2px 6px -2px var(--shadow);
+  font: 400 13px/1.3 var(--font-ui); color: var(--ink);
+  transform-origin: calc(100% - 18px) 100%;
+  opacity: 0; transform: translateY(6px) scale(.97); visibility: hidden;
+  transition: opacity 140ms ease-out, transform 140ms ease-out, visibility 0s linear 140ms;  /* exit: quick */
+}
+.desk-sheet.is-open {
+  opacity: 1; transform: none; visibility: visible;
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out), visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-sheet, .desk-sheet.is-open { transform: none; }
+}
+/* Every row draws a hairline above itself and sits 1px high; the wrapper clips its own top edge only, so the
+   first row of a column has no rule whichever rows happen to be hidden (focus rings may spill on the other sides). */
+.desk-rows { clip-path: inset(0 -12px -12px -12px); }
+.desk-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-width: 0; min-height: 46px; margin: -1px 0 0; padding: 0; border: 0;
+  border-top: 1px solid var(--hairline);
+}
+.desk-row[hidden] { display: none; }
+.desk-row.is-stack { flex-direction: column; align-items: stretch; justify-content: center; gap: 7px; padding: 10px 0 11px; }
+.desk-label { padding: 0; }
+.desk-sheet small { font: 400 12px/1.3 var(--font-zh-ui); color: var(--ink-2); margin-left: 6px; letter-spacing: .04em; }
+label.desk-row { cursor: pointer; }
+
+.desk-sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; opacity: 0;
+}
+
+.desk-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--paper-sunk); }
+.desk-seg label { flex: 1 1 0; min-width: 0; cursor: pointer; }
+.desk-seg span {
+  display: block; padding: 6px 4px; border-radius: 8px; text-align: center; white-space: nowrap;
+  font-size: 12px; color: var(--ink-2);
+  transition: background-color 160ms ease, color 160ms ease, transform 140ms var(--ease-out);
+}
+.desk-seg span small { margin-left: 4px; }
+.desk-seg span span { display: inline; padding: 0; }
+.desk-seg input:checked + span { background: var(--paper-raised); color: var(--ink); box-shadow: 0 1px 2px var(--shadow); }
+.desk-seg.is-fit label { flex: 1 1 auto; }       /* uneven words ("Auto" / "Elsewhere 在海外"): width follows the word */
+.desk-seg.is-fit span { padding-left: 8px; padding-right: 8px; }
+.desk-seg.is-multi { gap: 2px; }                 /* toggles, not a choice of one: each stands a hair apart */
+/* 中文界面：苹方，字略大一点，不带英文副标 */
+[data-lang="zh"] .desk-sheet { font-family: var(--font-zh-ui); font-size: 14px; letter-spacing: .04em; }
+[data-lang="zh"] .desk-seg span { font-size: 13px; }
+[data-lang="zh"] .desk-status { letter-spacing: .02em; }
+@media (max-width: 380px) { .desk-seg span small { display: none; } }   /* three segments no longer hold both scripts */
+.desk-seg label:active span { transform: scale(.97); }
+.desk-seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+.desk-switch {
+  flex: none; position: relative; width: 38px; height: 22px; border-radius: 11px;
+  background: var(--paper-sunk); box-shadow: inset 0 0 0 1px var(--hairline);
+  transition: background-color 200ms ease;
+}
+.desk-switch::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--paper-raised); box-shadow: 0 1px 3px var(--shadow), 0 0 0 .5px var(--hairline);
+  transition: transform 220ms var(--ease-out);
+}
+input:checked + .desk-switch { background: var(--ink); }
+input:checked + .desk-switch::after { transform: translateX(16px); }
+input:focus-visible + .desk-switch { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.desk-status { display: block; margin: 0; font-size: 12px; line-height: 1.35; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.desk-status[hidden] { display: none; }
+.desk-label .desk-status { margin-top: 3px; }
+.desk-sheet a {
+  color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--hairline);
+  text-underline-offset: 4px; border-radius: 4px;
+}
+@media (hover: hover) and (pointer: fine) { .desk-sheet a:hover { color: var(--ink); } }
+
+/* Short and wide (a phone on its side, a small desk screen): the rows fall into two columns — who is looking
+   on the left, the screen itself on the right — so the sheet still fits without scrolling. If it ever does not
+   fit, it scrolls inside itself; it never leaves the screen. */
+@media (max-height: 640px) and (min-width: 640px) {
+  .desk-sheet { width: min(680px, calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))); }
+  .desk-rows { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(4, auto); grid-auto-flow: column; column-gap: 28px; }
+}
+@media (max-height: 420px) {
+  .desk-row { min-height: 40px; }
+  .desk-row.is-stack { gap: 5px; padding: 7px 0 8px; }
+  .desk-seg span { padding: 5px 4px; }
+}
+
+/* ── Scrubbing: light and appearance keep up with the hand ───────────────────────────────── */
+html.desk-scrubbing.desk-ready { transition-duration: 400ms; }
+.desk-scrubbing .desk-light-day { transition: opacity 400ms linear, transform 120ms linear; }
+.desk-scrubbing .desk-light-night, .desk-scrubbing .desk-grain { transition-duration: 400ms; }
+
+/* ── What the shell gives every face's interactive marks ─────────────────────────────────
+   [data-explain]: pointer cursor, a 1px dotted underline that exists only while the chrome is awake, press
+   feedback and a focus ring. Opt a mark out of the underline with data-affordance="none" (cursor, press and
+   focus ring stay). [data-scrub]: no browser panning, grab cursor, focus ring. Everything else is the face's. */
+.desk-face [data-explain] {
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  text-decoration: underline dotted transparent; text-decoration-thickness: 1px; text-underline-offset: .32em;
+  transition: text-decoration-color 500ms ease, opacity 120ms ease;
+}
+html:not(.desk-idle) .desk-face [data-explain]:not([data-affordance="none"]) { text-decoration-color: var(--ink-3); }
+.desk-face [data-explain]:active { opacity: .68; }
+.desk-face [data-explain]:focus-visible,
+.desk-face [data-scrub]:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  html:not(.desk-idle) .desk-face [data-explain]:not([data-affordance="none"]):hover { text-decoration-color: var(--ink); }
+}
+.desk-face [data-scrub] { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.desk-face [data-scrub]:active { cursor: grabbing; }
+
+/* ── Coach line (once) ───────────────────────────────────────────────────────────────────── */
+.desk-coach {
+  position: absolute; left: 16px; right: 16px; bottom: calc(48px + env(safe-area-inset-bottom));
+  margin: 0; text-align: center; pointer-events: none !important;
+  font: 400 var(--type-micro)/1.4 var(--font-ui); letter-spacing: .03em; color: var(--ink-2);
+  transition: opacity 500ms var(--ease-out);
+}
+@starting-style { .desk-coach { opacity: 0; } }
+.desk-coach[hidden] { display: none; }
+[data-lang="zh"] .desk-coach { font-family: var(--font-zh-ui); letter-spacing: .12em; }
+
+/* ── Explain sheet ───────────────────────────────────────────────────────────────────────
+   Landscape: a right-hand column, the face stays visible beside it. Portrait / narrow: a bottom sheet.
+   Position (transform) is driven by a spring in shell.js; under reduced motion it only fades. */
+.desk-explain {
+  --explain-mode: side; --explain-pad: clamp(20px, 3.4vmin, 44px);
+  position: absolute; top: 0; right: 0; bottom: 0;
+  width: clamp(320px, 36%, 620px); max-width: 100%;
+  box-sizing: border-box; display: flex; flex-direction: column;
+  background: var(--paper-raised); color: var(--ink);
+  border-left: 1px solid var(--hairline);
+  box-shadow: -28px 0 70px -36px var(--shadow);
+  outline: none; will-change: transform;
+  transition: opacity 200ms ease;
+}
+.desk-explain[hidden] { display: none; }
+.desk-explain-head {
+  position: relative; flex: none;
+  padding: max(var(--explain-pad), env(safe-area-inset-top)) calc(var(--explain-pad) + 40px) 0 var(--explain-pad);
+}
+.desk-explain-grab { display: none; }
+.desk-explain-close {
+  appearance: none; border: 0; background: none; padding: 0;
+  position: absolute; top: max(calc(var(--explain-pad) - 14px), env(safe-area-inset-top)); right: calc(var(--explain-pad) - 14px);
+  width: 44px; height: 44px; display: grid; place-items: center;
+  color: var(--ink-2); cursor: pointer; border-radius: 12px;
+  transition: color 160ms ease, transform 140ms var(--ease-out);
+}
+.desk-explain-close svg { width: 16px; height: 16px; display: block; }
+.desk-explain-close:active { transform: scale(.94); }
+.desk-explain :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+@media (hover: hover) and (pointer: fine) { .desk-explain-close:hover, .desk-explain a:hover { color: var(--ink); } }
+
+.desk-explain-eyebrow {
+  margin: 0 0 1.1em; font: 400 var(--type-micro)/1.3 var(--font-ui);
+  letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--ink-2);
+}
+.desk-explain-zh {
+  margin: 0; font: 600 var(--type-title)/1.18 var(--font-zh-display); letter-spacing: .04em; color: var(--ink);
+}
+.desk-explain-en { margin: .5em 0 0; font: 400 max(var(--type-body), calc(var(--type-caption) * 1.14))/1.3 var(--font-display); color: var(--ink-2); }
+
+.desk-explain-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: calc(var(--explain-pad) * .8) var(--explain-pad) max(var(--explain-pad), env(safe-area-inset-bottom));
+  outline-offset: -2px;
+}
+.desk-explain-body p { margin: .9em 0 0; font: 400 var(--type-caption)/1.6 var(--font-ui); color: var(--ink-2); text-wrap: pretty; }
+.desk-explain-body p:first-child { margin-top: 0; }
+.desk-explain-body .desk-explain-lead {   /* --type-body's floor is below --type-caption's: keep the lead the larger */
+  font: 400 max(var(--type-body), calc(var(--type-caption) * 1.14))/1.45 var(--font-ui); color: var(--ink);
+}
+.desk-explain-facts { margin: 1.7em 0 0; padding: 0; border-bottom: 1px solid var(--hairline); font: 400 var(--type-caption)/1.35 var(--font-ui); }
+.desk-explain-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1.4em; padding: .62em 0; border-top: 1px solid var(--hairline); }
+.desk-explain-facts dt { color: var(--ink-2); }
+.desk-explain-facts dd { margin: 0; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.desk-explain-facts .desk-explain-gloss { font-family: var(--font-zh-ui); color: var(--ink-2); margin-left: .3em; }
+.desk-explain-body .desk-explain-source { margin-top: 1.7em; font-size: var(--type-micro); line-height: 1.4; }
+.desk-explain a { color: inherit; text-decoration: underline; text-decoration-color: var(--ink-3); text-decoration-thickness: 1px; text-underline-offset: .28em; }
+.desk-explain-body .desk-explain-action { margin-top: 1.5em; color: var(--ink); }
+.desk-explain-action small { display: block; margin-top: .4em; font-size: var(--type-micro); line-height: 1.4; color: var(--ink-2); }
+/* Share: one text control, as quiet as the links beside it. The button's box is tall for a finger; the
+   negative margins keep the visible rhythm of a line of text. */
+.desk-explain-body .desk-explain-share { margin-top: 1.5em; color: var(--ink); }
+.desk-explain-share button {
+  appearance: none; border: 0; background: none; margin: -12px 0; padding: 12px 0; min-height: 44px;
+  font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; border-radius: 4px;
+  text-decoration: underline; text-decoration-color: var(--ink-3); text-decoration-thickness: 1px; text-underline-offset: .28em;
+  transition: opacity 160ms ease;
+}
+.desk-explain-share button:active, .desk-explain-share button[aria-busy="true"] { opacity: .6; }
+.desk-explain-status { display: block; font-size: var(--type-micro); line-height: 1.4; color: var(--ink-2); }
+.desk-explain-status:not(:empty) { margin-top: .4em; }
+.desk-explain-share + .desk-explain-source { margin-top: 1.2em; }
+
+/* ── 说明面板 · 中文 ──────────────────────────────────────────────────────────────────────
+   The whole sheet is Chinese: no Latin-caps tracking anywhere, Songti for the title and the lead, PingFang
+   for the running text, and the looser leading that Chinese paragraphs need. */
+.desk-explain[lang="zh-CN"] .desk-explain-eyebrow { font-family: var(--font-zh-ui); letter-spacing: .2em; text-transform: none; }
+.desk-explain[lang="zh-CN"] .desk-explain-zh { letter-spacing: .06em; }
+.desk-explain[lang="zh-CN"] .desk-explain-en { font-size: var(--type-caption); letter-spacing: .04em; }   /* pinyin, if a face gives it */
+.desk-explain[lang="zh-CN"] .desk-explain-body p {
+  font-family: var(--font-zh-ui); letter-spacing: .02em; line-break: strict; overflow-wrap: break-word;
+}
+.desk-explain[lang="zh-CN"] .desk-explain-body p:not([class]) { line-height: 1.85; margin-top: 1em; text-align: justify; }
+.desk-explain[lang="zh-CN"] .desk-explain-body .desk-explain-lead {
+  font-family: var(--font-zh-display); font-weight: 500; line-height: 1.7; letter-spacing: .03em; text-align: justify;
+}
+.desk-explain[lang="zh-CN"] .desk-explain-facts { font-family: var(--font-zh-ui); letter-spacing: .02em; line-height: 1.5; }
+.desk-explain[lang="zh-CN"] .desk-explain-facts dt { flex: none; }
+.desk-explain[lang="zh-CN"] .desk-explain-action small,
+.desk-explain[lang="zh-CN"] .desk-explain-status { line-height: 1.6; }
+
+@media (orientation: portrait), (max-width: 640px) {
+  .desk-explain {
+    --explain-mode: bottom;
+    top: auto; left: 0; width: 100%; max-height: 60%;
+    border-left: 0; border-top: 1px solid var(--hairline); border-radius: 18px 18px 0 0;
+    box-shadow: 0 -28px 70px -36px var(--shadow);
+  }
+  .desk-explain::after {            /* paper below the sheet, for the moment it is pulled a little too high */
+    content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 80px; background: var(--paper-raised);
+  }
+  .desk-explain-head { padding-top: 26px; touch-action: none; cursor: grab; }
+  .desk-explain-grab {
+    display: block; position: absolute; top: 9px; left: 50%; width: 36px; height: 4px; margin-left: -18px;
+    border-radius: 2px; background: var(--ink-3); opacity: .55;
+  }
+  .desk-explain-close { top: 12px; }
+}

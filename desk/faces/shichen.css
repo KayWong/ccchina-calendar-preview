@@ -1,0 +1,308 @@
+/* CCChina Desk — face `shichen` 时辰 · The Twelve Hours. Everything is scoped to the face root. */
+
+.desk-face[data-face="shichen"] .sc {
+  /* Room the dial may take: the face minus the band kept for the shell's running head and the one for its dots. */
+  --sc-head: max(var(--safe), 9cqh, 56px);
+  --sc-foot: max(var(--safe), 9cqh, 48px);
+  --sc-avail-h: calc(100cqh - var(--sc-head) - var(--sc-foot));
+  --sc-d: min(100cqw - 2 * var(--safe), var(--sc-avail-h));
+  /* The hero is the shared hero token, scaled to sit inside the scale ring (two characters across). */
+  --sc-hero: min(var(--type-hero) * 0.44, var(--sc-d) * 0.225);
+  --sc-lift: calc(var(--sc-d) * -0.125);          /* centre stack rides high: there is more below the hero than above */
+  --sc-range: max(var(--type-body), var(--sc-hero) * 0.19);
+  --sc-hair: clamp(0.75px, 0.11cqmin, 1.75px);
+
+  position: absolute; inset: 0;
+  box-sizing: border-box;
+  padding: var(--sc-head) var(--safe) var(--sc-foot);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Dial ─────────────────────────────────────────────────────────────────────────────────── */
+.desk-face[data-face="shichen"] .sc-dial {
+  position: relative; flex: none;
+  width: var(--sc-d); height: var(--sc-d);
+}
+.desk-face[data-face="shichen"] .sc-svg {
+  display: block; width: 100%; height: 100%; overflow: visible;
+}
+
+.desk-face[data-face="shichen"] .sc-tick {
+  stroke: var(--ink-3);
+  stroke-width: var(--sc-hair);
+  vector-effect: non-scaling-stroke;
+  transition: stroke var(--dur-slow) var(--ease-out);
+}
+.desk-face[data-face="shichen"] .sc-tick--half { stroke-width: calc(var(--sc-hair) * 1.2); }
+.desk-face[data-face="shichen"] .sc-tick--long { stroke: var(--ink-2); stroke-width: calc(var(--sc-hair) * 1.5); }
+.desk-face[data-face="shichen"] .sc-tick.is-now { stroke: var(--ink); }
+
+.desk-face[data-face="shichen"] .sc-track {
+  fill: none;
+  stroke: var(--hairline);
+  stroke-width: var(--sc-hair);
+  vector-effect: non-scaling-stroke;
+}
+.desk-face[data-face="shichen"] .sc-daylight {   /* the face's one use of gold */
+  fill: none;
+  stroke: var(--gold);
+  stroke-opacity: 0.62;
+  stroke-width: calc(var(--sc-hair) * 2);
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.desk-face[data-face="shichen"] .sc-branch text {
+  font-family: var(--font-zh-display);
+  font-size: 46px;                               /* viewBox units: 4.6% of the dial */
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.desk-face[data-face="shichen"] .sc-branch-rest { fill: var(--ink-3); font-weight: 400; }
+.desk-face[data-face="shichen"] .sc-branch-now { fill: var(--ink); font-weight: 700; opacity: 0; }
+.desk-face[data-face="shichen"] .sc-branch.is-now .sc-branch-rest { opacity: 0; }
+.desk-face[data-face="shichen"] .sc-branch.is-now .sc-branch-now { opacity: 1; }
+
+/* The hand: the face's one cinnabar mark. A solid sun by day, a thin ring of a moon by night. */
+.desk-face[data-face="shichen"] .sc-hand,
+.desk-face[data-face="shichen"] .sc-gap { transform-box: view-box; transform-origin: 0 0; }
+.desk-face[data-face="shichen"] .sc-sun,
+.desk-face[data-face="shichen"] .sc-moon {
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.desk-face[data-face="shichen"] .sc-sun { fill: var(--cinnabar); opacity: 0; }
+.desk-face[data-face="shichen"] .sc-moon {
+  fill: none;
+  stroke: var(--cinnabar);
+  stroke-width: clamp(1.25px, 0.28cqmin, 3px);
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+}
+.desk-face[data-face="shichen"] .sc-svg[data-body="sun"] .sc-sun { opacity: 1; }
+.desk-face[data-face="shichen"] .sc-svg[data-body="moon"] .sc-moon { opacity: 1; }
+.desk-face[data-face="shichen"] .sc-tail {
+  stroke-width: var(--sc-hair);
+  vector-effect: non-scaling-stroke;
+}
+.desk-face[data-face="shichen"] .sc-tail-a { stop-color: var(--cinnabar); stop-opacity: 0.42; }
+.desk-face[data-face="shichen"] .sc-tail-b { stop-color: var(--cinnabar); stop-opacity: 0; }
+
+/* ── Centre: one hero ─────────────────────────────────────────────────────────────────────── */
+.desk-face[data-face="shichen"] .sc-core {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, calc(-50% + var(--sc-lift)));
+}
+.desk-face[data-face="shichen"] .sc-slot { display: grid; justify-items: center; }
+.desk-face[data-face="shichen"] .sc-slot-layer { grid-area: 1 / 1; white-space: nowrap; }
+
+.desk-face[data-face="shichen"] .sc-hero {
+  font-family: var(--font-zh-display);
+  font-size: var(--sc-hero);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  margin-right: -0.02em;
+}
+.desk-face[data-face="shichen"] .sc-eyebrow {
+  position: absolute; left: 50%; bottom: 100%;
+  transform: translateX(-50%);
+  margin-bottom: calc(var(--sc-hero) * 0.12);
+  font-size: var(--type-micro);
+  line-height: 1;
+  letter-spacing: var(--tracking-caps);
+  text-indent: var(--tracking-caps);             /* re-centre: tracking trails the last letter */
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+/* Which two hours: the first thing a newcomer needs after the name. */
+.desk-face[data-face="shichen"] .sc-range {
+  position: absolute; left: 50%; top: 100%;
+  transform: translateX(-50%);
+  margin: calc(var(--sc-hero) * 0.09) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--sc-range);
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+/* Sunrise and sunset at the two ends of the gold arc. */
+.desk-face[data-face="shichen"] .sc-sunlabel {
+  position: absolute;
+  font-size: var(--type-micro);
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  color: var(--ink-2);
+  padding: 0.5em 0.35em;
+  transition: opacity var(--dur) var(--ease-out), text-decoration-color 500ms ease;
+}
+.desk-face[data-face="shichen"] .sc-sunlabel[hidden] { display: none; }
+.desk-face[data-face="shichen"] .sc-sunlabel.is-near { opacity: 0; }
+.desk-face[data-face="shichen"] .sc-sunlabel.is-crowded { visibility: hidden; }
+
+/* Hit targets drawn in the dial: invisible, generous. */
+.desk-face[data-face="shichen"] .sc-branch-hit { fill: transparent; pointer-events: all; }
+.desk-face[data-face="shichen"] .sc-branch { outline-offset: 0; text-decoration: none; }   /* SVG paints a "transparent" underline in the fill colour */
+.desk-face[data-face="shichen"] .sc-day-hit { fill: none; stroke: transparent; stroke-width: 52; pointer-events: stroke; }
+.desk-face[data-face="shichen"] .sc-band { fill: none; stroke: transparent; stroke-width: 60; pointer-events: stroke; }
+
+/* The handle on the dot. Invisible at rest; a soft ring while the chrome is awake says "this can be moved". */
+.desk-face[data-face="shichen"] .sc-knob {
+  position: absolute; left: 50%; top: 50%;
+  width: max(44px, var(--sc-d) * 0.07); aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  z-index: 2;
+}
+.desk-face[data-face="shichen"] .sc-knob::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: max(20px, var(--sc-d) * 0.052); aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: var(--sc-hair) solid var(--cinnabar);
+  opacity: 0; transform: scale(0.8);
+  transition: opacity 900ms var(--ease-out), transform 900ms var(--ease-out);
+}
+html:not(.desk-idle) .desk-face[data-face="shichen"] .sc-knob::after { opacity: 0.5; transform: none; transition-duration: 240ms; }
+.desk-face[data-face="shichen"] .sc-knob:active::after,
+.desk-face[data-face="shichen"] .sc.is-scrub .sc-knob::after { opacity: 0.85; transform: scale(1.18); transition-duration: 160ms; }
+.desk-face[data-face="shichen"] .sc-knob:focus-visible { outline-offset: -6px; border-radius: 50%; }
+
+/* While the day is being turned by hand, the ring answers at once. */
+.desk-face[data-face="shichen"] .sc.is-scrub .sc-tick,
+.desk-face[data-face="shichen"] .sc.is-scrub .sc-branch text,
+.desk-face[data-face="shichen"] .sc.is-scrub .sc-sun,
+.desk-face[data-face="shichen"] .sc.is-scrub .sc-moon { transition-duration: 120ms; }
+
+/* ── Notes: the quarter, the old name, the modern time ───────────────────────────────────── */
+.desk-face[data-face="shichen"] .sc-notes {
+  /* default (roomy landscape): inside the dial, hung beneath the hero */
+  position: absolute; left: 50%;
+  top: calc(var(--sc-head) + var(--sc-avail-h) / 2 + var(--sc-lift) + var(--sc-hero) * 0.5 + var(--sc-hero) * 0.09 + var(--sc-range) + var(--sc-hero) * 0.15);
+  transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center;
+  white-space: nowrap;
+}
+.desk-face[data-face="shichen"] .sc-notes p { margin: 0; }
+
+.desk-face[data-face="shichen"] .sc-ke { display: flex; flex-direction: column; align-items: inherit; }
+.desk-face[data-face="shichen"] .sc-ke-zh {
+  font-family: var(--font-zh-display);
+  font-size: var(--type-body);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: var(--tracking-zh);
+  margin-right: calc(var(--tracking-zh) * -1);
+  color: var(--ink);
+}
+.desk-face[data-face="shichen"] .sc-ke-en,
+.desk-face[data-face="shichen"] .sc-alias {
+  font-size: var(--type-micro);
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.desk-face[data-face="shichen"] .sc-ke-half {
+  font-family: var(--font-zh-ui);
+  letter-spacing: 0.08em; margin-right: -0.08em;
+}
+.desk-face[data-face="shichen"] .sc-ke-en { margin-top: var(--space-1); color: var(--ink-2); }
+.desk-face[data-face="shichen"] .sc-alias { margin-top: var(--space-1); justify-items: inherit; }
+.desk-face[data-face="shichen"] .sc-alias-zh {
+  font-family: var(--font-zh-ui);
+  letter-spacing: 0.12em;
+  color: var(--ink-2);
+}
+.desk-face[data-face="shichen"] .sc-alias-zh::after { content: "·"; margin: 0 0.5em 0 calc(0.5em - 0.12em); letter-spacing: 0; }
+
+.desk-face[data-face="shichen"] .sc-time {
+  margin-top: calc(var(--space-2) * 1.35) !important;
+  display: flex; align-items: baseline; gap: 0.32em;
+  font-family: var(--font-display);
+  font-size: var(--type-title);
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+.desk-face[data-face="shichen"] .sc-time-tag {
+  font-family: var(--font-ui);
+  font-size: var(--type-micro);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+/* ── 中文 (ctx.lang = 'zh'): same composition; the Latin caps become spaced Chinese labels ───────── */
+.desk-face[data-face="shichen"] .sc.sc--zh .sc-eyebrow,
+.desk-face[data-face="shichen"] .sc.sc--zh .sc-time-tag {
+  font-family: var(--font-zh-ui);
+  text-transform: none;
+  letter-spacing: var(--tracking-zh);
+}
+.desk-face[data-face="shichen"] .sc.sc--zh .sc-eyebrow { text-indent: var(--tracking-zh); }
+.desk-face[data-face="shichen"] .sc.sc--zh .sc-time-tag { margin-right: calc(var(--tracking-zh) * -0.5); }
+.desk-face[data-face="shichen"] .sc.sc--zh .sc-ke-en,
+.desk-face[data-face="shichen"] .sc.sc--zh .sc-alias { letter-spacing: 0.06em; }
+.desk-face[data-face="shichen"] .sc-sunword {     /* 日出 / 日落, set over its time */
+  display: block;
+  margin-bottom: 0.4em;
+  font-family: var(--font-zh-ui);
+  letter-spacing: 0.12em; margin-right: -0.12em;
+}
+.desk-face[data-face="shichen"] .sc.sc--zh .sc-ke-half,
+.desk-face[data-face="shichen"] .sc.sc--zh .sc-alias-zh { letter-spacing: inherit; margin-right: 0; }
+.desk-face[data-face="shichen"] .sc.sc--zh .sc-alias-zh::after { margin: 0 0.5em; }
+
+/* ── Portrait: dial above, the reading set larger on the paper below; the three gaps are equal ──── */
+@container (max-aspect-ratio: 1/1) {
+  .desk-face[data-face="shichen"] .sc {
+    --sc-d: min(100cqw - var(--safe), var(--sc-avail-h) - 46cqmin);
+    --sc-hero: min(var(--type-hero) * 0.5, var(--sc-d) * 0.222);
+    --sc-lift: calc(var(--sc-hero) * -0.08);
+    flex-direction: column;
+    justify-content: space-evenly;
+    padding-left: calc(var(--safe) * 0.5); padding-right: calc(var(--safe) * 0.5);
+  }
+  .desk-face[data-face="shichen"] .sc-notes { position: static; transform: none; }
+  .desk-face[data-face="shichen"] .sc-eyebrow { letter-spacing: 0.1em; text-indent: 0.1em; }
+  .desk-face[data-face="shichen"] .sc-ke-zh { font-size: var(--type-title); }
+  .desk-face[data-face="shichen"] .sc-ke-en,
+  .desk-face[data-face="shichen"] .sc-alias { font-size: var(--type-caption); margin-top: var(--space-2); }
+  .desk-face[data-face="shichen"] .sc-time { margin-top: var(--space-3) !important; font-size: calc(var(--type-title) * 2); }
+}
+
+/* ── Short, wide screens (a phone on its side): dial left, notes beside it ───────────────── */
+@container (min-aspect-ratio: 4/3) and (max-height: 540px) {
+  .desk-face[data-face="shichen"] .sc {
+    --sc-hero: min(var(--type-hero) * 0.5, var(--sc-d) * 0.225);
+    --sc-lift: calc(var(--sc-hero) * -0.08);
+    flex-direction: row;
+    gap: var(--space-5);
+  }
+  .desk-face[data-face="shichen"] .sc-notes {
+    position: static; transform: none;
+    align-items: flex-start; text-align: left;
+    min-width: 26cqw;
+  }
+  .desk-face[data-face="shichen"] .sc-eyebrow { font-size: var(--type-micro); }
+  .desk-face[data-face="shichen"] .sc-time { margin-top: var(--space-3) !important; font-size: calc(var(--type-title) * 1.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-face[data-face="shichen"] .sc-tick,
+  .desk-face[data-face="shichen"] .sc-branch text,
+  .desk-face[data-face="shichen"] .sc-sun,
+  .desk-face[data-face="shichen"] .sc-moon { transition-duration: 1ms; }
+}

@@ -1,0 +1,102 @@
+/* An unframed reverse leaf. The diagram explains; the lunar surface rewards a closer look. */
+.moon-scene{min-height:100svh;display:grid;place-items:center;background:#f8f6ef;color:#374034;padding:28px 30px 24px}
+.moon-leaf{width:min(790px,100%);font-family:'DM Sans',sans-serif}
+.moon-leaf *{box-sizing:border-box}
+.moon-top{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px}
+.moon-back,.moon-month-nav button{border:0;background:none;color:#626d59;font:400 13px/1.5 'DM Sans',sans-serif;min-height:44px;padding:8px 0;cursor:pointer}
+.moon-back>span{display:inline-block;margin-right:7px}
+.moon-top>span{font:400 12px/1.7 'Noto Serif SC',serif;letter-spacing:.15em;color:#737b68}
+.moon-intro{text-align:center;margin:23px 0 33px}
+.moon-kicker{font:400 10px/1.5 'DM Sans',sans-serif;letter-spacing:.16em;color:#737b68;margin:0 0 11px}
+.moon-kicker>span{letter-spacing:.12em;margin-left:12px;font-family:'Noto Serif SC',serif}
+.moon-intro h1{font:400 clamp(30px,4.3vw,42px)/1.16 Georgia,serif;letter-spacing:-.035em;margin:0;color:#374034}
+.moon-intro h1 em{font-weight:400;color:#8b8e7c}
+.moon-two-views{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+.moon-two-views figure{margin:0;min-width:0;text-align:center}
+.moon-two-views figcaption{font:400 13px/1.6 'DM Sans',sans-serif;color:#525e49}
+.moon-view-number{font-size:10px;color:#a0503b;margin-right:7px;letter-spacing:.08em}
+.moon-orbit{display:block;width:100%;height:auto;margin-top:12px;overflow:visible}
+.moon-diagram-label{font:400 13px 'DM Sans',sans-serif;fill:#4d5b47}
+.moon-diagram-small{font:400 11px 'DM Sans',sans-serif;fill:#8c795e}
+.moon-orbit-note{font:400 12px/1.6 'DM Sans',sans-serif;margin:2px 0 0;color:#7c806e}
+.moon-disc-wrap{width:186px;height:186px;position:relative;margin:24px auto 14px}
+.moon-real-disc{display:block;width:100%;height:100%;filter:drop-shadow(0 7px 12px #393b3212)}
+.moon-phase-name{font:400 21px/1.35 Georgia,serif;margin:0;color:#424c3c;letter-spacing:-.015em}
+.moon-reason{font:400 12px/1.6 'DM Sans',sans-serif;max-width:290px;margin:6px auto 0;min-height:39px;color:#737c68;text-wrap:balance}
+.moon-controls{width:min(420px,100%);margin:15px auto 0}
+.moon-presets{display:flex;justify-content:center;align-items:center;gap:19px;margin:0 0 13px}
+.moon-presets>span{font:400 11px/1.5 'DM Sans',sans-serif;color:#808573;margin-right:2px}
+.moon-presets button{border:0;background:none;font:400 13px/1.5 'DM Sans',sans-serif;color:#66705b;padding:10px 1px;min-width:40px;min-height:44px;cursor:pointer;position:relative}
+.moon-presets button::after{content:'';position:absolute;bottom:6px;left:50%;width:4px;height:4px;background:transparent;border-radius:50%;transform:translateX(-50%)}
+.moon-presets button[aria-pressed=true]{color:#a0503b}
+.moon-presets button[aria-pressed=true]::after{background:#a0503b}
+.moon-reading{text-align:center;min-height:65px}
+.moon-chinese{font:400 22px/1.5 'Noto Serif SC',serif;letter-spacing:.15em;margin:0;color:#a0503b}
+.moon-solar{font:400 12px/1.6 'DM Sans',sans-serif;margin:4px 0 0;color:#68735c;font-variant-numeric:tabular-nums}
+.moon-slider{margin:17px 0 0}
+.moon-slider label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font:400 12px/1.6 'DM Sans',sans-serif;color:#5b6752}
+.moon-slider label span{white-space:nowrap;font-variant-numeric:tabular-nums;color:#a0503b;font-size:11px}
+.moon-slider input[type=range]{display:block;appearance:none;-webkit-appearance:none;width:100%;height:44px;padding:0;background:transparent;margin:0;cursor:ew-resize;accent-color:#a0503b}
+.moon-slider input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,#a0503b 0 var(--moon-progress,0%),#c6cabb var(--moon-progress,0%) 100%);border-radius:0}
+.moon-slider input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:15px;height:15px;background:#a0503b;border:3px solid #f8f6ef;border-radius:50%;margin-top:-6px;box-shadow:0 0 0 1px #a0503b}
+.moon-slider input[type=range]::-moz-range-track{height:2px;background:#c6cabb}
+.moon-slider input[type=range]::-moz-range-progress{height:2px;background:#a0503b}
+.moon-slider input[type=range]::-moz-range-thumb{width:11px;height:11px;background:#a0503b;border:3px solid #f8f6ef;border-radius:50%;box-shadow:0 0 0 1px #a0503b}
+.moon-range-ends{display:flex;justify-content:space-between;font:400 10px/1.5 'DM Sans',sans-serif;color:#7b806f;margin-top:-4px}
+.moon-small-insight{text-align:center;font:400 11px/1.7 'DM Sans',sans-serif;color:#7b806d;margin:21px 0 13px;text-wrap:balance}
+.moon-explanation{font:400 13px/1.75 'DM Sans',sans-serif;color:#58664e}
+.moon-explanation summary{list-style:none;cursor:pointer;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:12px;text-decoration:underline;text-decoration-color:#c9cdbc;text-underline-offset:5px}
+.moon-explanation summary::-webkit-details-marker{display:none}
+.moon-explanation summary::after{content:'+';margin-left:10px;font-size:15px;flex:none;text-decoration:none}
+.moon-explanation[open] summary::after{content:'−'}
+.moon-explanation>div{padding:2px 0 11px}
+.moon-explanation p{margin:10px 0 0}
+.moon-explanation a{display:block;color:#5d6c4d;font-size:12px;margin-top:10px;text-underline-offset:4px}
+.moon-month-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:2px}
+.moon-month-nav>span{font:400 12px/1.5 'DM Sans',sans-serif;white-space:nowrap;color:#7a806d}
+.moon-month-nav button{font-size:12px}
+.moon-month-nav button:disabled{opacity:.35;cursor:default}
+.moon-month-span,.moon-boundary-note{text-align:center;font-size:11px;color:#747c68}
+.moon-footnote{font:400 10px/1.8 'DM Sans',sans-serif;color:#808574;text-align:center;margin-top:16px}
+.moon-footnote a{color:inherit;text-decoration:underline;text-decoration-color:#d0d3c5;text-underline-offset:3px}
+.moon-leaf button:focus-visible,.moon-leaf summary:focus-visible,.moon-leaf input:focus-visible,.moon-leaf a:focus-visible{outline:2px solid #a0503b;outline-offset:4px}
+.moon-mini{flex:none;display:inline-block;vertical-align:middle;width:18px;height:18px;overflow:visible}
+.moon-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:620px){
+  .moon-scene{display:block;padding:8px 24px 20px}
+  .moon-leaf{width:min(420px,100%);margin:auto}
+  .moon-intro{margin:4px 0 12px}
+  .moon-kicker{font-size:9px;line-height:15px;margin-bottom:5px}
+  .moon-leaf .moon-intro h1{font-size:27px;line-height:1.12}
+  .moon-two-views{display:flex;flex-direction:column;gap:12px}
+  .moon-two-views figure{width:100%}
+  .moon-two-views figcaption{font-size:12px;line-height:18px}
+  .moon-above{max-width:340px;align-self:center}
+  .moon-orbit{height:145px;margin-top:0}
+  .moon-diagram-label{font-size:14px}
+  .moon-diagram-small{font-size:12px}
+  .moon-orbit-note{display:none}
+  .moon-disc-wrap{width:120px;height:120px;margin:9px auto 7px}
+  .moon-phase-name{font-size:18px;line-height:1.2}
+  .moon-reason{font-size:11px;line-height:1.5;min-height:33px;max-width:310px;margin:3px auto 0}
+  .moon-controls{margin-top:4px}
+  .moon-presets{margin-bottom:4px;gap:19px}
+  .moon-reading{display:flex;align-items:baseline;justify-content:center;gap:15px;min-height:29px}
+  .moon-chinese{font-size:18px;line-height:1.5;letter-spacing:.1em}
+  .moon-solar{font-size:11px;line-height:1.5;margin:0}
+  .moon-slider{margin-top:10px}
+  .moon-slider label{font-size:11px;line-height:17px}
+  .moon-slider label span{font-size:10px}
+  .moon-small-insight{font-size:10px;line-height:17px;margin:12px 0 4px}
+  .moon-footnote{margin-top:10px}
+}
+@media(max-width:360px){
+  .moon-scene{padding:8px 18px 18px}
+  .moon-top>span{font-size:11px;letter-spacing:.08em}
+  .moon-leaf .moon-intro h1{font-size:26px}
+  .moon-kicker{font-size:8px}
+  .moon-orbit{height:142px}
+  .moon-presets{gap:15px}
+  .moon-reading{gap:12px}
+}
+@media(prefers-reduced-motion:reduce){.moon-scene *{scroll-behavior:auto!important}}

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-appearance="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f2e8">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="CCChina Desk — an always-on Chinese time instrument for a spare screen: today, the double-hour, the moon, the winter count.">
+  <title>CCChina Desk · 摆台</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Desk">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <!-- Paint the right paper on the first frame: forced appearance, else the user's choice, else the last one seen. -->
+  <script>
+    (function () {
+      try {
+        var q = new URLSearchParams(location.search).get('appearance');
+        var s = JSON.parse(localStorage.getItem('ccdesk.v1') || '{}');
+        var ok = function (v) { return v === 'day' || v === 'night'; };
+        var a = ok(q) ? q : ok(s.appearance) ? s.appearance : s.lastAppearance;
+        if (ok(a)) {
+          document.documentElement.setAttribute('data-appearance', a);
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', a === 'night' ? '#0d0e0c' : '#f6f2e8');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="tokens.css?v=9">
+  <link rel="stylesheet" href="shell.css?v=9">
+  <script defer src="../lunar-data.js?v=9"></script>
+  <script defer src="lunar-ext.js?v=9"></script>
+  <script defer src="seasonal-data.js?v=9"></script>
+  <script defer src="almanac.js?v=9"></script>
+  <script defer src="shell.js?v=9"></script>
+  <!-- Faces. A face that is not written yet simply 404s; the shell runs with whatever registered. -->
+  <link rel="stylesheet" href="faces/day.css?v=9">
+  <link rel="stylesheet" href="faces/season.css?v=9">
+  <link rel="stylesheet" href="faces/shichen.css?v=9">
+  <link rel="stylesheet" href="faces/moon.css?v=9">
+  <link rel="stylesheet" href="faces/lunisolar.css?v=9">
+  <link rel="stylesheet" href="faces/xiaohan.css?v=9">
+  <script defer src="faces/day.js?v=9"></script>
+  <script defer src="faces/season.js?v=9"></script>
+  <script defer src="faces/shichen.js?v=9"></script>
+  <script defer src="faces/moon.js?v=9"></script>
+  <script defer src="faces/lunisolar.js?v=9"></script>
+  <script defer src="faces/xiaohan.js?v=9"></script>
+</head>
+<body>
+  <main id="desk" class="desk" aria-label="CCChina Desk"></main>
+  <noscript><p class="desk-empty">The desk needs JavaScript. <span lang="zh-CN">摆台需要启用 JavaScript。</span></p></noscript>
+  <script>
+    // Deferred scripts (shell, then faces) have all run by DOMContentLoaded.
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.CCDesk) window.CCDesk.start();
+    });
+    // Service worker: registered on http(s) only. A display left on for weeks asks for a new worker every
+    // 6 hours; when one takes over, the page reloads itself the next time nobody is touching it.
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener('load', function () {
+        var sw = navigator.serviceWorker, hadController = !!sw.controller, reloading = false;
+        sw.register('sw.js').then(function (reg) {
+          setInterval(function () { reg.update().catch(function () {}); }, 6 * 60 * 60 * 1000);
+        }).catch(function () {});
+        sw.addEventListener('controllerchange', function () {
+          if (!hadController) { hadController = true; return; }   // first install: nothing stale to replace
+          if (reloading) return;
+          reloading = true;
+          var wait = setInterval(function () {
+            var c = document.documentElement.classList;
+            if (document.hidden || (c.contains('desk-idle') && !c.contains('desk-dragging'))) {
+              clearInterval(wait);
+              location.reload();
+            }
+          }, 1000);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,290 @@
+/* CCChina Desk — face `day` 今日. Everything is scoped under the face root.
+   Composition: the numeral (the one dominant element) on the centre axis, a colophon hung on its right
+   shoulder outside the centring box, and the season block beneath. The shell's running head owns the top
+   band and its page dots the bottom band; the space above the numeral equals the space above the season. */
+
+.desk-face[data-face="day"] {
+  --day-hero: var(--type-hero);
+  --day-gap: calc(var(--space-3) * 1.3);          /* numeral → its gloss */
+  --day-track: var(--tracking-zh);                /* tracking of the vertical columns */
+  --day-shoulder: calc(var(--type-body) * 1.6);   /* numeral → colophon */
+  --day-hair: max(1px, .11cqmin);
+  color: var(--ink);
+  font-family: var(--font-ui);
+}
+
+.desk-face[data-face="day"] .day-stage { position: absolute; inset: 0; }
+
+.desk-face[data-face="day"] .day-leaf {
+  position: absolute; inset: 0;
+  box-sizing: border-box;
+  /* top: the shell's running head · bottom: the shell's page dots */
+  padding: max(var(--safe), 9cqh, 56px) var(--safe) max(var(--safe), 9cqh, 48px);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, var(--day-foot, 0fr));
+  justify-items: center;
+}
+.desk-face[data-face="day"] .day-main { grid-row: 2; }
+.desk-face[data-face="day"] .day-season { grid-row: 4; }
+
+.desk-face[data-face="day"] p { margin: 0; }
+.desk-face[data-face="day"] [hidden] { display: none; }
+
+/* The interpunct is drawn, not typed, so the space on either side of it is ours to set — and equal. */
+.desk-face[data-face="day"] .day-dot {
+  display: inline-block; position: relative;
+  inline-size: .13em; block-size: 1em;      /* as deep as the glyphs' em box; the mark is centred in it */
+  vertical-align: -.19em;                   /* horizontal lines: sits on the optical middle of a Songti glyph */
+}
+.desk-face[data-face="day"] .day-dot::before {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: .13em; height: .13em; margin: -.065em 0 0 -.065em;
+  border-radius: 50%; background: var(--ink-3);
+}
+
+/* English phrase lines: SF, sentence case; wrap only between phrases, and never leave a dot at a line end. */
+.desk-face[data-face="day"] .day-seg { white-space: nowrap; }
+.desk-face[data-face="day"] .day-sep { white-space: normal; }
+.desk-face[data-face="day"] .day-sep.is-break { display: block; height: 0; overflow: hidden; }
+
+/* ── The numeral and its colophon ───────────────────────────────────────────────────── */
+.desk-face[data-face="day"] .day-main {
+  display: flex; flex-direction: column; align-items: center;
+  gap: var(--day-gap);
+  min-width: 0;
+}
+.desk-face[data-face="day"] .day-figure { position: relative; }
+
+.desk-face[data-face="day"] .day-num {
+  font-family: var(--font-display);
+  font-size: var(--day-hero);
+  font-weight: 400;
+  font-variant-numeric: lining-nums;
+  font-feature-settings: "lnum" 1;
+  font-optical-sizing: auto;
+  letter-spacing: -.035em;
+  padding-right: .035em;                    /* give back the last glyph's tracking: the box is the figure, centred */
+  line-height: .74;                         /* fallback: roughly the cap height */
+  text-box: trim-both cap alphabetic;       /* exact: cap line to baseline, so alignment is optical */
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+/* Hung outside the centring box: the columns start at the figure's cap line, the seal sits on its baseline —
+   the way a signature and seal close a page. Columns read right to left: year, date, (festival). */
+.desk-face[data-face="day"] .day-colophon {
+  position: absolute; left: 100%; top: 0; height: 100%;
+  margin-left: var(--day-shoulder);
+  display: flex; flex-direction: row-reverse; align-items: flex-start;
+  gap: calc(var(--type-body) * .78);
+  font-size: var(--type-body);
+}
+.desk-face[data-face="day"] .day-col {
+  writing-mode: vertical-rl;
+  font-family: var(--font-zh-display);
+  font-size: var(--type-body);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: var(--day-track);
+  white-space: nowrap;
+  color: var(--ink);
+  margin-top: -.06em;                       /* ideographs sit a hair below the top of their em box */
+}
+.desk-face[data-face="day"] .day-col .day-dot {
+  /* the glyph before the dot already carries one unit of tracking; the dot gives the same to the next */
+  vertical-align: top;                      /* vertical columns: fill the 1em line box edge to edge */
+  margin-block: 0;
+  margin-inline: calc(.36em - var(--day-track) * .5) calc(.36em + var(--day-track) * .5);
+}
+.desk-face[data-face="day"] .day-col-a {
+  height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+}
+.desk-face[data-face="day"] .day-col-year { color: var(--ink-2); }             /* the year recedes; the date speaks */
+.desk-face[data-face="day"] .day-col-gz { color: var(--ink-2); margin-inline-start: calc(.9em - var(--day-track)); }
+.desk-face[data-face="day"] .day-col-note { font-weight: 700; }
+
+/* The shared seal (CCDesk.seal): two characters, upright, 2.8em tall. The single cinnabar mark. */
+.desk-face[data-face="day"] .day-seal {
+  display: flex; flex: none;
+  font-size: calc(var(--type-body) * 1.06);
+}
+
+.desk-face[data-face="day"] .day-gloss {
+  font-size: var(--type-micro); line-height: 1.45;
+  letter-spacing: .02em;
+  color: var(--ink-2);
+  text-align: center;
+  max-width: calc(100cqw - 2 * var(--safe));
+}
+
+/* ── Season: term · pentad, the term ruler, the term colour ─────────────────────────── */
+.desk-face[data-face="day"] .day-season {
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center;
+  min-width: 0;
+}
+.desk-face[data-face="day"] .day-season-zh {
+  font-family: var(--font-zh-display);
+  font-size: var(--type-body); font-weight: 500; line-height: 1.2;
+  letter-spacing: .16em; margin-right: -.16em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.desk-face[data-face="day"] .day-season-zh .day-dot { margin: 0 calc(.42em + .16em) 0 .42em; }
+.desk-face[data-face="day"] .day-season-en {
+  margin-top: var(--space-1);
+  font-size: var(--type-caption); line-height: 1.35;
+  letter-spacing: .01em;
+  color: var(--ink-2);
+  max-width: calc(100cqw - 2 * var(--safe));
+}
+
+.desk-face[data-face="day"] .day-ruler {
+  position: relative;
+  margin-top: calc(var(--space-3) * .9);
+  display: flex; align-items: flex-end;
+  gap: calc(1.7cqmin - var(--day-hair));
+  height: 2.2cqmin;
+}
+/* The ruler is a scrubber (data-scrub): its hit area is far more generous than its ticks — at least 44 px
+   tall and a thumb wider on each side — and invisible. */
+.desk-face[data-face="day"] .day-ruler::before {
+  content: ""; position: absolute;
+  left: calc(-1 * max(28px, var(--space-3))); right: calc(-1 * max(28px, var(--space-3)));
+  top: 50%; height: max(44px, 100% + 2 * var(--space-2)); transform: translateY(-50%);
+}
+.desk-face[data-face="day"] .day-ruler i {
+  display: block; position: relative; pointer-events: none;
+  width: var(--day-hair); height: 58%;
+  background: var(--ink-3);
+}
+/* The handle: a small ring riding today's tick. It is there only while the chrome is awake (or a scrub is
+   under way) and gone when the desk is idle, so the resting page is unchanged. */
+.desk-face[data-face="day"] .day-ruler i.is-today::after {
+  content: ""; position: absolute; left: 50%; bottom: 100%;
+  width: max(7px, .8cqmin); height: max(7px, .8cqmin); box-sizing: border-box;
+  margin: 0 0 max(2px, .25cqmin) calc(max(7px, .8cqmin) / -2);
+  border: max(1.5px, .16cqmin) solid var(--accent); border-radius: 50%;
+  opacity: 0; transform: scale(.6);
+  transition: opacity 500ms var(--ease-out), transform 500ms var(--ease-out);
+}
+html:not(.desk-idle) .desk-face[data-face="day"] .day-ruler i.is-today::after,
+html.desk-scrubbing .desk-face[data-face="day"] .day-ruler i.is-today::after { opacity: 1; transform: none; }
+.desk-face[data-face="day"] .day-ruler:active i.is-today::after { transform: scale(1.25); transition-duration: var(--dur-fast); }
+.desk-face[data-face="day"] .day-ruler i.is-pentad { height: 100%; }
+.desk-face[data-face="day"] .day-ruler i.is-past { background: var(--ink-2); }
+.desk-face[data-face="day"] .day-ruler i.is-today {
+  background: var(--accent);
+  height: 100%;
+  width: calc(var(--day-hair) * 2); margin: 0 calc(var(--day-hair) * -.5);
+}
+
+/* The only place the accent is explained: the term's traditional colour, shown true, and named. */
+.desk-face[data-face="day"] .day-colour {
+  position: relative; z-index: 1;             /* above the ruler's invisible hit area */
+  margin-top: var(--space-2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--type-micro); line-height: 1.2;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.desk-face[data-face="day"] .day-swatch {
+  width: .86em; height: .86em; border-radius: 50%;
+  background: var(--accent);                 /* overridden inline with termColor().hexTrue */
+  box-shadow: 0 0 0 var(--day-hair) var(--ink-3);   /* hairline ring: a pale tone still has an edge */
+  flex: none;
+  margin-right: .7em;
+}
+.desk-face[data-face="day"] .day-colour-zh {
+  font-family: var(--font-zh-display); font-weight: 500; letter-spacing: .12em; color: var(--ink);
+}
+.desk-face[data-face="day"] .day-colour-en { letter-spacing: .02em; margin-left: .55em; }
+
+/* ── 中文 (data-lang="zh" on the stage) ────────────────────────────────────────────────
+   Nothing is glossed, so the line under the season reads the ruler instead (大雪第 3 天，距冬至还有 13 天)
+   and the colour's second half is the image it was picked for. Both are running words: PingFang, no
+   --tracking-zh. The numerals inside them stay tabular so a scrubbed count does not shiver. */
+.desk-face[data-face="day"] .day-stage[data-lang="zh"] .day-season-en {
+  font-family: var(--font-zh-ui);
+  letter-spacing: .04em;
+  font-variant-numeric: tabular-nums;
+}
+.desk-face[data-face="day"] .day-stage[data-lang="zh"] .day-colour-en {
+  font-family: var(--font-zh-ui);
+  letter-spacing: .04em;
+  margin-left: .8em;
+}
+
+/* ── Small faces (type at its floor): tighter columns so the colophon still fits the figure ── */
+@container (width < 560px) or (height < 560px) {
+  .desk-face[data-face="day"] .day-stage {      /* (a container cannot restyle itself: the stage carries the overrides) */
+    --day-track: .16em;
+    --day-gap: max(var(--space-3), 14px);
+    --day-shoulder: calc(var(--type-body) * 1.15);
+  }
+  .desk-face[data-face="day"] .day-col-gz { margin-inline-start: .6em; }
+  .desk-face[data-face="day"] .day-seal { font-size: var(--type-body); }
+  .desk-face[data-face="day"] .day-ruler { margin-top: max(var(--space-2), 10px); }
+  .desk-face[data-face="day"] .day-colour { margin-top: max(var(--space-1), 7px); }
+}
+
+/* ── Phones: the figure is barely taller than a date column, so the columns close up further ── */
+@container (width < 430px) or (height < 430px) {
+  .desk-face[data-face="day"] .day-stage { --day-track: .08em; }
+  .desk-face[data-face="day"] .day-col-gz { margin-inline-start: .24em; }
+}
+
+/* ── Portrait: a larger numeral, still on the centre axis, as wide as the hung colophon allows on both
+      sides (three columns ≈ 5 × body, plus shoulder and edge); a little more paper left at the foot. ── */
+@container (aspect-ratio < 1) {
+  .desk-face[data-face="day"] .day-stage {
+    --day-shoulder: calc(var(--type-body) * 1.1);
+    --day-hero: min(calc(var(--type-hero) * 1.3), calc((100cqw - 14.4 * var(--type-body)) / 1.11));
+    --day-foot: .55fr;
+  }
+}
+
+/* ── Phone, upright: the numeral cannot grow (the width is spent), so its cap height is shorter than the
+      colophon — year column plus seal ≈ 8.6 lines of body type. The figure is given that height, so the columns
+      and the seal hang clear and the gloss beneath starts below them instead of running through them. ── */
+@container (aspect-ratio < 1) and (width < 430px) {
+  .desk-face[data-face="day"] .day-figure { min-height: calc(var(--type-body) * 8.6); }
+}
+
+/* ── Midnight: the leaf is torn off ─────────────────────────────────────────────────── */
+/* The old leaf becomes an opaque sheet, lifts at its bound top edge, then drops and fades. */
+.desk-face[data-face="day"] .day-leaf--torn {
+  z-index: 2; pointer-events: none;
+  transform-origin: 14% 0;
+  will-change: transform, opacity;
+  animation: day-tear var(--dur-slow) both;
+}
+.desk-face[data-face="day"] .day-leaf--torn::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--paper);
+  box-shadow: 0 1.5cqmin 6cqmin var(--shadow);
+  animation: day-sheet var(--dur-slow) var(--ease-out) both;
+}
+.desk-face[data-face="day"] .day-leaf.is-arriving {
+  animation: day-arrive-o var(--dur-slow) both, day-arrive-t var(--dur-slow) var(--spring-calm) both;
+}
+@keyframes day-tear {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; animation-timing-function: var(--ease-out); }
+  24%  { transform: translate3d(0, -1.6cqh, 0) rotate(1.4deg); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .85, .5); } /* gravity */
+  62%  { opacity: 1; }
+  100% { transform: translate3d(-2cqw, 108cqh, 0) rotate(8deg); opacity: 0; }
+}
+@keyframes day-sheet { 0% { opacity: 0; } 10%, 100% { opacity: 1; } }
+/* The new leaf stays dark until the sheet above it is opaque, then is simply there — revealed, not faded. */
+@keyframes day-arrive-o { 0%, 9.9% { opacity: 0; } 10%, 100% { opacity: 1; } }
+@keyframes day-arrive-t { 0%, 20% { transform: scale(.988); } 100% { transform: scale(1); } }
+
+/* Reduced motion: a plain cross-fade. Literal duration — the --dur tokens collapse to 1ms here. */
+.desk-face[data-face="day"] .day-leaf--fading {
+  z-index: 2; pointer-events: none;
+  animation: day-fade-out 600ms var(--ease-out) both;
+}
+.desk-face[data-face="day"] .day-leaf.is-fading-in { animation: day-fade-in 600ms var(--ease-out) both; }
+@keyframes day-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes day-fade-in { from { opacity: 0; } to { opacity: 1; } }

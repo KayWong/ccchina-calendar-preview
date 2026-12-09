@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6ef">
+  <meta name="description" content="See See China. A daily Chinese calendar: today’s date, lunar traditions, seasonal places and little discoveries. Open it. Take a moment.">
+  <title>CCChina — See See China</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Manrope:wght@500;600;650;700;750;800&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="daily.css?v=8">
+  <link rel="stylesheet" href="month.css?v=8">
+  <link rel="stylesheet" href="desk.css?v=8">
+  <link rel="stylesheet" href="living.css?v=10">
+  <link rel="stylesheet" href="ambient.css?v=8">
+  <link rel="stylesheet" href="lunar-experience.css?v=8">
+  <link rel="stylesheet" href="incense-experience.css?v=8">
+  <script defer src="data.js?v=8"></script>
+  <script defer src="lunar-data.js?v=8"></script>
+  <script defer src="living-data.js?v=8"></script>
+  <script defer src="lunar-experience.js?v=8"></script>
+  <script defer src="incense-scene.js?v=8"></script>
+  <script defer src="incense-experience.js?v=8"></script>
+  <script defer src="app.js?v=10"></script>
+</head>
+<body class="desk-mode">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#today" class="brand" aria-label="CCChina home"><span class="brand-eyes" aria-hidden="true"><i></i><i></i></span><span>ccchina<span class="brand-dot">.</span></span></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#today" data-nav="today">Today</a><a href="#calendar" data-nav="calendar">The month</a><a href="#culture" data-nav="culture">A little China</a>
+      </nav>
+      <button class="saved-nav" data-action="saved" aria-label="Open saved moments"><span data-icon="bookmark"></span><span class="saved-label">My moments</span><span class="save-count">0</span></button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <footer class="daily-footer"><span>See See China. <span lang="zh-CN">日有所见。</span></span><div><span>China Standard Time · UTC+8</span><a href="desk/"><span lang="zh-CN">摆台</span> · Desk mode</a><button data-action="about">About</button><button data-action="credits">Sources</button></div></footer>
+  <dialog id="detail-dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

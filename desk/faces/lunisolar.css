@@ -1,0 +1,360 @@
+/* CCChina Desk — face `lunisolar` 阴阳合历. Everything is scoped under the face root, which is a size container. */
+
+.desk-face[data-face="lunisolar"] .ls {
+  --ls-head: max(var(--safe), 9cqh, 56px);          /* the shell's running head */
+  --ls-foot: max(var(--safe), 9cqh, 48px);          /* the shell's page dots */
+  --ls-avail-h: calc(100cqh - var(--ls-head) - var(--ls-foot));
+  --ls-avail-w: calc(100cqw - 2 * var(--safe));
+  /* The dial box is a square; the Sun's circle is 77% of it, the rest is room for the names around it. */
+  --ls-d: min(var(--ls-avail-h), (var(--ls-avail-w) - var(--space-4)) * 0.6);
+  --ls-hair: clamp(0.75px, 0.11cqmin, 1.75px);
+
+  position: absolute; inset: 0;
+  box-sizing: border-box;
+  padding: var(--ls-head) var(--safe) var(--ls-foot);
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: var(--space-4);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── The dial ─────────────────────────────────────────────────────────────────────────────── */
+.desk-face[data-face="lunisolar"] .ls-stage {
+  grid-area: 1 / 1;
+  display: grid; place-items: center;
+  min-width: 0; min-height: 0;
+}
+.desk-face[data-face="lunisolar"] .ls-box {
+  position: relative; flex: none;
+  width: var(--ls-d); height: var(--ls-d);
+}
+/* The scrub region is only what is drawn: the centre of the dial stays free for paging. */
+.desk-face[data-face="lunisolar"] .ls-dial { position: absolute; inset: 0; pointer-events: none; }
+.desk-face[data-face="lunisolar"] .ls-svg {
+  position: absolute; inset: 0;
+  display: block; width: 100%; height: 100%; overflow: visible;
+  pointer-events: none;
+}
+
+.desk-face[data-face="lunisolar"] .ls-track {
+  fill: none;
+  stroke: var(--ink-3); stroke-opacity: 0.7;
+  stroke-width: var(--ls-hair);
+  vector-effect: non-scaling-stroke;
+}
+.desk-face[data-face="lunisolar"] .ls-tick {
+  stroke: var(--ink-3);
+  stroke-width: calc(var(--ls-hair) * 1.2);
+  vector-effect: non-scaling-stroke;
+  transition: stroke var(--dur) var(--ease-out), stroke-width var(--dur) var(--ease-out);
+}
+.desk-face[data-face="lunisolar"] .ls-tick.is-zq { stroke: var(--ink-2); stroke-width: calc(var(--ls-hair) * 1.8); }
+.desk-face[data-face="lunisolar"] .ls-tick.is-now { stroke: var(--accent); stroke-width: calc(var(--ls-hair) * 3.2); }
+/* A 中气 reaches in to the month that holds it. */
+.desk-face[data-face="lunisolar"] .ls-spoke {
+  stroke: var(--ink-3); stroke-opacity: 0.75;
+  stroke-width: var(--ls-hair);
+  vector-effect: non-scaling-stroke;
+}
+
+/* The coil of months. It slides to its new place when the lunar year changes. */
+.desk-face[data-face="lunisolar"] .ls-lunar {
+  transform-box: view-box; transform-origin: 0 0;
+  transition: transform var(--dur-slow) var(--spring-calm), opacity var(--dur) var(--ease-out);
+}
+.desk-face[data-face="lunisolar"] .ls-arc {
+  fill: none;
+  stroke: var(--ink-2); stroke-opacity: 0.8;
+  stroke-width: 7;
+  transition: stroke-width var(--dur) var(--ease-out), stroke-opacity var(--dur) var(--ease-out);
+}
+.desk-face[data-face="lunisolar"] .ls-arc.is-now { stroke: var(--ink); stroke-opacity: 1; stroke-width: 11; }
+.desk-face[data-face="lunisolar"] .ls-arc.is-leap { stroke: var(--gold); stroke-opacity: 1; stroke-width: 9; }   /* the face's one use of gold */
+.desk-face[data-face="lunisolar"] .ls-arc.is-leap.is-now { stroke-width: 13; }
+.desk-face[data-face="lunisolar"] .ls-bridge {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 4; stroke-linecap: round;
+  stroke-dasharray: 0.1 10.5;
+}
+.desk-face[data-face="lunisolar"] .ls-cny { fill: var(--cinnabar); }                  /* 春节: the one cinnabar mark on the dial */
+
+.desk-face[data-face="lunisolar"] .ls-hand-line {
+  stroke: var(--ink);
+  stroke-width: calc(var(--ls-hair) * 1.7);
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.desk-face[data-face="lunisolar"] .ls.is-nodata .ls-lunar,
+.desk-face[data-face="lunisolar"] .ls.is-nodata .ls-months { opacity: 0; pointer-events: none; visibility: hidden; }
+
+/* Hit targets: invisible, generous. */
+.desk-face[data-face="lunisolar"] .ls-band { fill: none; stroke: transparent; pointer-events: stroke; }
+.desk-face[data-face="lunisolar"] .ls-hit { fill: none; stroke: transparent; pointer-events: stroke; text-decoration: none; }
+.desk-face[data-face="lunisolar"] .ls-hit-term { stroke-width: 56; }
+.desk-face[data-face="lunisolar"] .ls-hit-arc { stroke-width: 46; }
+.desk-face[data-face="lunisolar"] .ls-hit-dot { fill: transparent; stroke: none; pointer-events: all; }
+.desk-face[data-face="lunisolar"] .ls-svg [data-explain]:active { opacity: 1; }
+
+/* ── Names on the dial (HTML, so they keep the type scale at every dial size) ─────────────── */
+.desk-face[data-face="lunisolar"] .ls-labels { position: absolute; inset: 0; pointer-events: none; }
+.desk-face[data-face="lunisolar"] .ls-months { position: absolute; inset: 0; transition: opacity var(--dur) var(--ease-out); }
+
+/* A solar term's name hangs outward from its tick: --ux / --uy is the outward direction. */
+.desk-face[data-face="lunisolar"] .ls-term {
+  position: absolute;
+  transform: translate(calc(-50% + var(--ux) * 50%), calc(-50% + var(--uy) * 50%));
+  display: flex; flex-direction: column; align-items: center;
+  gap: 0.15em;
+  padding: 0.25em 0.3em;
+  text-align: center; white-space: nowrap;
+  pointer-events: auto;
+  color: var(--ink-2);
+}
+.desk-face[data-face="lunisolar"] .ls-term[hidden] { display: none; }
+.desk-face[data-face="lunisolar"] .ls-term-zh {
+  font: 400 var(--type-caption) / 1.15 var(--font-zh-display);
+  letter-spacing: 0.1em; margin-right: -0.1em;
+}
+.desk-face[data-face="lunisolar"] .ls-term-en {
+  display: none;
+  max-width: 6.2em;
+  font: 400 var(--type-micro) / 1.2 var(--font-ui);
+  letter-spacing: 0.02em;
+  white-space: normal; text-wrap: balance;
+}
+.desk-face[data-face="lunisolar"] .ls-term.is-now { color: var(--accent); }
+.desk-face[data-face="lunisolar"] .ls-term.is-now .ls-term-zh { font-weight: 600; }
+
+.desk-face[data-face="lunisolar"] .ls-mlabel {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.3em 0.25em;
+  font: 400 var(--type-caption) / 1 var(--font-zh-display);
+  letter-spacing: 0.06em; margin-right: -0.06em;
+  white-space: nowrap;
+  color: var(--ink-2);
+  pointer-events: auto;
+  transition: color var(--dur) var(--ease-out), opacity 120ms ease;
+}
+.desk-face[data-face="lunisolar"] .ls-mlabel[hidden] { display: none; }
+.desk-face[data-face="lunisolar"] .ls-mlabel.is-now { color: var(--ink); font-weight: 700; }
+.desk-face[data-face="lunisolar"] .ls-m-short { display: none; }
+
+.desk-face[data-face="lunisolar"] .ls-cny-label {
+  display: none;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.2em;
+  font: 400 var(--type-micro) / 1 var(--font-zh-ui);
+  letter-spacing: 0.12em; margin-right: -0.12em;
+  white-space: nowrap;
+  color: var(--ink-2);
+  pointer-events: auto;
+  transition: opacity var(--dur) var(--ease-out);
+}
+.desk-face[data-face="lunisolar"] .ls-cny-label.is-near { opacity: 0; pointer-events: none; }
+
+/* The handle at the tip of the line: the slider. Absent when the display is idle. */
+.desk-face[data-face="lunisolar"] .ls-knob {
+  position: absolute; left: 50%; top: 50%;
+  width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  pointer-events: auto;
+  z-index: 2;
+}
+.desk-face[data-face="lunisolar"] .ls-knob::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; box-sizing: border-box;
+  border: 1.5px solid var(--ink); border-radius: 50%;
+  background: var(--paper);
+  opacity: 0; transform: scale(0.8);
+  transition: opacity 900ms var(--ease-out), transform 900ms var(--ease-out);
+}
+html:not(.desk-idle) .desk-face[data-face="lunisolar"] .ls-knob::after { opacity: 1; transform: none; transition-duration: 240ms; }
+.desk-face[data-face="lunisolar"] .ls.is-scrub .ls-knob::after { opacity: 1; transform: scale(1.25); transition-duration: 160ms; }
+.desk-face[data-face="lunisolar"] .ls-knob:active { opacity: 1; }
+.desk-face[data-face="lunisolar"] .ls-knob:focus-visible { outline-offset: -8px; border-radius: 50%; }
+/* While the dial is being turned everything answers at once. */
+.desk-face[data-face="lunisolar"] .ls.is-scrub .ls-arc,
+.desk-face[data-face="lunisolar"] .ls.is-scrub .ls-tick,
+.desk-face[data-face="lunisolar"] .ls.is-scrub .ls-mlabel { transition-duration: 120ms; }
+.desk-face[data-face="lunisolar"] .ls.is-scrub .ls-lunar { transition-duration: var(--dur); }
+
+/* Centre: which lunar year this is. */
+.desk-face[data-face="lunisolar"] .ls-core {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center;
+  gap: 0.5em;
+  text-align: center; white-space: nowrap;
+  font-size: var(--type-micro);
+}
+.desk-face[data-face="lunisolar"] .ls-core[hidden] { display: none; }
+.desk-face[data-face="lunisolar"] .ls-core-zh {
+  font: 400 calc(var(--type-title) * 0.86) / 1 var(--font-zh-display);
+  letter-spacing: 0.14em; margin-right: -0.14em;
+  color: var(--ink);
+}
+.desk-face[data-face="lunisolar"] .ls-core-sub {
+  display: flex; flex-direction: column; align-items: center; gap: 0.35em;
+  font: 400 var(--type-micro) / 1.2 var(--font-ui);
+  letter-spacing: var(--tracking-caps); text-indent: var(--tracking-caps);
+  text-transform: uppercase;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink-2);
+}
+.desk-face[data-face="lunisolar"] .ls-core-sub:lang(zh-CN) { font-family: var(--font-zh-ui); letter-spacing: 0.2em; text-indent: 0.2em; }
+
+/* ── The quiet column ─────────────────────────────────────────────────────────────────────── */
+.desk-face[data-face="lunisolar"] .ls-text {
+  grid-area: 1 / 2;
+  align-self: center; justify-self: start;
+  display: flex; align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.desk-face[data-face="lunisolar"] .ls-head { position: relative; flex: none; }
+.desk-face[data-face="lunisolar"] .ls-title {
+  margin: 0;
+  writing-mode: vertical-rl;
+  font: 400 calc(var(--type-title) * 1.3) / 1 var(--font-zh-display);
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.desk-face[data-face="lunisolar"] .ls-title-text { display: block; }
+/* The 春节 seal hangs below the title without taking part in layout. */
+.desk-face[data-face="lunisolar"] .ls-mark {
+  position: absolute; top: calc(100% + var(--space-1)); left: 50%;
+  transform: translateX(-50%);
+  display: block; line-height: 0;
+  font-size: var(--type-caption);                   /* the shared two-character seal is 2.8em tall */
+}
+.desk-face[data-face="lunisolar"] .ls-mark[hidden] { display: none; }
+
+.desk-face[data-face="lunisolar"] .ls-info {
+  display: flex; flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-top: 0.35cqmin;
+  border-left: 1px solid var(--hairline);
+  padding-left: var(--space-3);
+}
+.desk-face[data-face="lunisolar"] .ls-info p { margin: 0; }
+.desk-face[data-face="lunisolar"] .ls-info [hidden] { display: none; }
+.desk-face[data-face="lunisolar"] .ls-gloss {
+  font: 400 var(--type-micro) / 1.3 var(--font-ui);
+  letter-spacing: var(--tracking-caps); text-transform: uppercase;
+  color: var(--ink-2);
+}
+.desk-face[data-face="lunisolar"] .ls-gloss:lang(zh-CN),
+.desk-face[data-face="lunisolar"] .ls-row-label:lang(zh-CN),
+.desk-face[data-face="lunisolar"] .ls-drift-label:lang(zh-CN) { font-family: var(--font-zh-ui); letter-spacing: 0.2em; }
+
+/* Sun and Moon, line for line: the two denominators are the whole idea. */
+.desk-face[data-face="lunisolar"] .ls-row {
+  display: grid; grid-template-columns: 3.4em minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 0.6em;
+  font: 400 var(--type-caption) / 1.4 var(--font-ui);
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--ink-2);
+}
+.desk-face[data-face="lunisolar"] .ls-row-label {
+  font: 400 var(--type-micro) / 1.3 var(--font-ui);
+  letter-spacing: var(--tracking-caps); text-transform: uppercase;
+  color: var(--ink-2);
+}
+.desk-face[data-face="lunisolar"] .ls-row-val { display: flex; flex-direction: column; min-width: 0; }
+.desk-face[data-face="lunisolar"] .ls-seg { white-space: nowrap; }
+.desk-face[data-face="lunisolar"] .ls-n { color: var(--ink); }
+.desk-face[data-face="lunisolar"] .ls-zh { font-family: var(--font-zh-display); color: var(--ink); }
+.desk-face[data-face="lunisolar"] .ls-gl { display: none; }
+
+.desk-face[data-face="lunisolar"] .ls-drift {
+  display: flex; align-items: baseline; column-gap: 0.6em; flex-wrap: wrap;
+  margin-top: var(--space-1) !important;
+}
+.desk-face[data-face="lunisolar"] .ls-num {
+  font: 300 var(--type-title) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.desk-face[data-face="lunisolar"] .ls-drift-label {
+  font: 400 var(--type-micro) / 1 var(--font-ui);
+  letter-spacing: var(--tracking-caps); text-transform: uppercase;
+  color: var(--ink-2);
+}
+.desk-face[data-face="lunisolar"] .ls-leap,
+.desk-face[data-face="lunisolar"] .ls-note {
+  max-width: 22em;
+  font: 400 var(--type-caption) / 1.4 var(--font-ui);
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+.desk-face[data-face="lunisolar"] .ls-leap:lang(zh-CN),
+.desk-face[data-face="lunisolar"] .ls-note:lang(zh-CN),
+.desk-face[data-face="lunisolar"] .ls-row:lang(zh-CN) { font-family: var(--font-zh-ui); }
+
+/* ── Roomy screens: English glosses on the dial, 春节 named beside its dot ─────────────────── */
+@container (min-width: 1100px) and (min-height: 700px) {
+  .desk-face[data-face="lunisolar"] .ls-term-en:not(:empty) { display: block; }
+  .desk-face[data-face="lunisolar"] .ls-term.is-tight .ls-term-en { display: none; }
+  .desk-face[data-face="lunisolar"] .ls-gl { display: inline; }
+}
+@container (min-width: 560px) and (min-height: 640px) {
+  .desk-face[data-face="lunisolar"] .ls-cny-label { display: block; }
+}
+
+/* ── Small screens: cut words, keep the dial ──────────────────────────────────────────────── */
+@container (max-height: 500px), (max-width: 420px) {
+  .desk-face[data-face="lunisolar"] .ls-m-full { display: none; }
+  .desk-face[data-face="lunisolar"] .ls-m-short { display: inline; }
+  .desk-face[data-face="lunisolar"] .ls-core-span { display: none; }
+}
+@container (max-height: 500px) {
+  .desk-face[data-face="lunisolar"] .ls-info { gap: var(--space-1); }
+}
+/* A small dial has no room for a second line in its centre. */
+@container (max-width: 900px), (max-height: 600px) {
+  .desk-face[data-face="lunisolar"] .ls-core-sub { display: none; }
+}
+
+/* ── Portrait: dial above, words below ────────────────────────────────────────────────────── */
+@container (aspect-ratio < 1/1) {
+  .desk-face[data-face="lunisolar"] .ls {
+    --ls-d: min(var(--ls-avail-w), var(--ls-avail-h) * 0.6);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    row-gap: var(--space-2);
+  }
+  .desk-face[data-face="lunisolar"] .ls-stage { grid-area: 1 / 1; }
+  .desk-face[data-face="lunisolar"] .ls-text {
+    grid-area: 2 / 1;
+    align-self: start; justify-self: center;
+    flex-direction: column; align-items: center;
+    gap: var(--space-2);
+  }
+  .desk-face[data-face="lunisolar"] .ls-title { writing-mode: horizontal-tb; }
+  .desk-face[data-face="lunisolar"] .ls-mark {
+    top: 50%; left: calc(100% + var(--space-2));
+    transform: translateY(-50%);
+  }
+  .desk-face[data-face="lunisolar"] .ls-info {
+    align-items: center; text-align: center;
+    border-left: 0; padding-left: 0; padding-top: 0;
+  }
+  .desk-face[data-face="lunisolar"] .ls-row { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.8em; }
+  .desk-face[data-face="lunisolar"] .ls-row-val { flex-direction: row; column-gap: 0; }
+  .desk-face[data-face="lunisolar"] .ls-seg + .ls-seg::before { content: " · "; white-space: pre; }
+  .desk-face[data-face="lunisolar"] .ls-drift { justify-content: center; }
+}
+@container (aspect-ratio < 1/1) and (min-width: 540px) and (min-height: 900px) {
+  .desk-face[data-face="lunisolar"] .ls-core-sub { display: flex; }
+}

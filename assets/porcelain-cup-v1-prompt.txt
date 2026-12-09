@@ -1,0 +1,7 @@
+CCChina porcelain cup — concept asset
+Generated with the built-in image_gen tool on 2026-12-07.
+This is an AI-generated concept illustration, not a photograph of a real listed product.
+Background: transparent. No steam baked in; the application may animate steam separately.
+
+Exact prompt:
+Use case: product-mockup. Asset type: a transparent cutout asset for a quiet, borderless Chinese daily calendar website. Create a single refined Chinese handleless porcelain tea cup, pale warm ivory with the faintest celadon tint, resting on one low matching porcelain saucer. A small amount of clear amber tea is visible inside its delicate thin rim. Photoreal editorial still life / exceptionally refined physically based CGI, graceful understated proportions, subtle natural glaze variation, sophisticated and serene. Three-quarter view from slightly above, showing both the cup's outer body and tea surface. Entire cup and saucer visible, centered, occupy about 80 percent of the square image. Soft natural sunlight comes from upper left, giving gentle volume and a small grounded contact shadow fading out transparently to the lower right. Truly transparent alpha background everywhere around the object and soft shadow. No environment, no tabletop or floor plane, no solid background, no pedestal, no extra props, no handles, no painted motifs, no logos, no letters, no watermark, and NO STEAM (steam will be animated separately).

@@ -1,0 +1,223 @@
+/* The month is a companion to the daily tear-off sheet. Quiet paper, ink, red. */
+.calendar-page,
+#detail-dialog {
+  --month-paper: #faf9f6;
+  --month-white: #fffefa;
+  --month-ink: #272824;
+  --month-muted: #696a62;
+  --month-red: #b83e30;
+  --month-line: #dedcd5;
+  --month-tint: #f9ede7;
+  color: var(--month-ink);
+}
+.calendar-page { max-width: 1280px; padding-bottom: 32px; }
+.calendar-intro { padding: 42px 0 30px; align-items: end; }
+.calendar-intro .eyebrow { color: var(--month-red); font-size: 12px; letter-spacing: .16em; margin-bottom: 16px; }
+.calendar-intro h1 { font-size: clamp(32px,3.5vw,46px); line-height: 1.25; letter-spacing: -.045em; margin-bottom: 16px; }
+.calendar-intro p { font-size: 16px; line-height: 1.65; color: var(--month-muted); }
+.calendar-intro .intro-mark { display: none; }
+.filter-bar { padding: 12px 0; margin-bottom: 24px; gap: 16px; border-color: var(--month-line); }
+.city-filter { border-color: var(--month-line); border-radius: 0; background: transparent; padding: 0 12px; min-height: 44px; }
+.city-filter select { min-height: 42px; font-size: 14px; color: var(--month-ink); }
+.filter-divider { background: var(--month-line); }
+.filter-chips { gap: 4px; }
+.filter-chip { min-height: 44px; padding: 10px 12px; border-radius: 0; font-size: 14px; color: var(--month-muted); }
+.filter-chip.active { background: transparent; color: var(--month-red); box-shadow: inset 0 -2px var(--month-red); }
+.filter-chip:hover:not(.active) { background: #f0eee8; color: var(--month-ink); }
+.calendar-layout { grid-template-columns: minmax(0,1fr) 280px; gap: 32px; padding-bottom: 36px; }
+.calendar-main { min-width: 0; }
+.month-toolbar { min-height: 48px; margin-bottom: 16px; gap: 12px; }
+.month-title { gap: 16px; }
+.month-title h2 { font-family: var(--serif); font-size: 27px; font-weight: 500; line-height: 1.35; letter-spacing: -.035em; }
+.month-controls { gap: 0; }
+.month-controls button { width: 44px; height: 44px; }
+.month-controls button:hover { background: #f0eee8; }
+.month-controls svg { width: 17px; height: 17px; }
+.calendar-actions { gap: 10px; }
+.today-button { background: transparent; border-color: var(--month-line); border-radius: 0; min-height: 44px; font-size: 14px; padding: 9px 12px; }
+.view-toggle { background: transparent; border: 1px solid var(--month-line); padding: 0; border-radius: 0; }
+.view-toggle button { width: 43px; height: 42px; padding: 10px; border-radius: 0; color: var(--month-muted); }
+.view-toggle button.active { color: var(--month-red); background: #f0eee8; box-shadow: none; }
+.view-toggle svg { height: 18px; width: 18px; }
+.calendar-grid { background: var(--month-white); border-color: var(--month-line); border-radius: 0; }
+.weekday { background: transparent; border-color: var(--month-line); color: var(--month-muted); font-size: 12px; letter-spacing: .09em; padding: 14px 0; }
+.day-cell { min-height: 126px; padding: 10px 8px; gap: 7px; background: var(--month-white); border-color: var(--month-line); color: var(--month-ink); transition: background .18s ease; }
+.day-cell:hover { background: #f4f1eb; }
+.day-cell.outside { background: #f7f6f2; color: #8c8d84; }
+.day-cell.selected { background: var(--month-tint); box-shadow: inset 0 0 0 1.5px var(--month-red); }
+.day-top { align-items: baseline; gap: 3px; }
+.day-number { font-family: var(--serif); font-size: 26px; font-weight: 400; line-height: 1.2; min-width: 32px; min-height: 34px; }
+.day-number.is-today { background: var(--month-red); border-radius: 0; color: white; font-weight: 500; }
+.lunar-label { display: inline; font-size: 12px; color: var(--month-muted); white-space: nowrap; }
+.day-cell.outside .lunar-label { color: #898a81; }
+.event-pill { padding: 3px 0 3px 5px; background: transparent; border-radius: 0; border-left-width: 1px; font-size: 12px; line-height: 1.4; }
+.event-pill.coral { color: #993b2b; background: transparent; border-color: #b46a53; }
+.event-pill.lavender { color: #66526e; background: transparent; border-color: #97849f; }
+.event-pill.blue { color: #3c626f; background: transparent; border-color: #698e99; }
+.event-pill.green { color: #576442; background: transparent; border-color: #859568; }
+.day-more { color: var(--month-muted); font-size: 12px; padding-left: 0; }
+.calendar-legend { font-size: 12px; color: var(--month-muted); gap: 16px; padding: 16px 0 8px; }
+.legend-swatch { width: 7px; height: 7px; border-radius: 0; }
+.calendar-help { color: var(--month-muted); font-size: 12px; line-height: 1.7; }
+.ongoing-note { border-color: var(--month-line); color: var(--month-muted); font-size: 12px; line-height: 1.7; padding-top: 14px; margin-top: 14px; align-items: start; }
+.ongoing-note svg { margin-top: 3px; }
+.ongoing-note button { color: var(--month-ink); font-size: 12px; text-underline-offset: 3px; }
+.day-panel { position: sticky; top: 20px; margin-top: 64px; padding: 24px 0 0 24px; background: transparent; border: 0; border-left: 1px solid var(--month-line); border-radius: 0; }
+.day-panel>.eyebrow { color: var(--month-muted); font-size: 12px; letter-spacing: .05em; line-height: 1.7; margin-bottom: 12px; }
+.day-panel h2 { color: var(--month-red); font-size: 34px; margin: 0 0 10px; line-height: 1.25; }
+.lunar-detail { color: var(--month-muted); font-size: 12px; margin-bottom: 28px; }
+.panel-event { padding: 22px 0 0; border: 0; border-top: 1px solid var(--month-line); background: transparent; border-radius: 0; margin-bottom: 24px; }
+.panel-event>.event-category { color: var(--month-red); font-size: 12px; line-height: 1.5; letter-spacing: .09em; }
+.panel-event h3 { font-size: 26px; line-height: 1.3; margin: 12px 0; }
+.panel-event>p { font-size: 16px; color: var(--month-muted); line-height: 1.7; margin-bottom: 16px; }
+.panel-location { font-size: 12px; color: var(--month-muted); line-height: 1.7; margin-bottom: 15px; }
+.panel-location svg { width: 15px; height: 15px; margin-top: 3px; }
+.status-label { font-size: 12px; color: #55624b; }
+.panel-event .button { min-height: 44px; font-size: 14px; width: auto; border-radius: 0; padding: 10px 14px; background: transparent; color: var(--month-ink); border-color: #a6a69a; }
+.panel-event .button:hover { background: #f0eee8; }
+.panel-more { border-top: 1px solid var(--month-line); padding-top: 20px; margin-top: 20px; }
+.panel-more>span { color: var(--month-muted); font-size: 12px; letter-spacing: .08em; }
+.panel-more>button { min-height: 44px; padding: 10px 0; color: var(--month-ink); font-size: 14px; line-height: 1.5; }
+.panel-more small { color: var(--month-muted); font-size: 12px; }
+.panel-weather { border-color: var(--month-line); padding-top: 24px; margin-top: 24px; }
+.panel-weather-head { gap: 8px; flex-wrap: wrap; }
+.panel-weather-head>span { font-size: 12px; letter-spacing: .07em; color: var(--month-muted); }
+.panel-weather select { min-height: 44px; font-size: 14px; color: var(--month-ink); max-width: 130px; }
+.weather-line { align-items: center; margin: 12px 0; }
+.weather-line svg { width: 26px; height: 26px; color: #8a7345; }
+.weather-line strong { font-size: 16px; font-weight: 500; }
+.panel-weather p { color: var(--month-muted); font-size: 16px; line-height: 1.7; margin-bottom: 12px; }
+.panel-weather .weather-source { font-size: 12px; color: var(--month-muted); text-underline-offset: 3px; }
+.day-panel-empty { border-color: var(--month-line); }
+.day-panel-empty h3 { font-size: 27px; line-height: 1.4; }
+.day-panel-empty p { color: var(--month-muted); font-size: 16px; line-height: 1.7; }
+.month-empty { padding: 24px; border-color: var(--month-line); border-radius: 0; background: transparent; }
+.month-empty p { font-size: 16px; }
+.month-empty button { min-height: 44px; font-size: 14px; }
+.seasonal-strip { border-color: var(--month-line); padding: 28px 0 20px; }
+.seasonal-strip h2 { font-size: 29px; line-height: 1.35; margin-bottom: 9px; }
+.seasonal-strip p { color: var(--month-muted); font-size: 14px; line-height: 1.6; }
+.seasonal-strip-head>.tag { color: var(--month-muted); background: transparent; border: 1px solid var(--month-line); border-radius: 0; font-size: 12px; }
+.seasonal-list { gap: 24px; }
+.seasonal-item { background: transparent; border: 0; border-top: 1px solid var(--month-line); border-radius: 0; padding: 18px 0; gap: 16px; }
+.seasonal-item:hover { background: transparent; color: var(--month-red); }
+.seasonal-item>img { width: 64px; height: 72px; border-radius: 0; filter: saturate(.85); }
+.seasonal-item>svg { color: var(--month-muted); }
+.seasonal-item span,.seasonal-item small { color: var(--month-muted); font-size: 12px; line-height: 1.5; }
+.seasonal-item strong { font-size: 16px; line-height: 1.4; font-weight: 500; }
+.agenda-list,.agenda-item { border-color: var(--month-line); }
+.agenda-item { padding: 24px 0; gap: 24px; }
+.agenda-item .date-tile { background: transparent; border-color: var(--month-line); border-radius: 0; color: var(--month-red); }
+.agenda-item h3 { font-size: 26px; line-height: 1.35; }
+.agenda-item p { font-size: 14px; color: var(--month-muted); }
+.agenda-item .event-category { color: var(--month-muted); font-size: 12px; }
+.agenda-item .button { min-height: 44px; border-radius: 0; border-color: #a6a69a; font-size: 14px; }
+
+/* Details are a readable continuation of the paper calendar. */
+#detail-dialog { border: 1px solid var(--month-line); border-radius: 2px; background: var(--month-white); box-shadow: 0 24px 90px #2728242e; width: min(640px,calc(100% - 32px)); }
+#detail-dialog::backdrop { background: #27282470; backdrop-filter: blur(3px); }
+.dialog-close { width: 44px; height: 44px; background: #fffefa; border: 1px solid #dedcd5; border-radius: 0; }
+.dialog-close:hover { background: #f0eee8; }
+.dialog-image { height: 220px; filter: saturate(.85); }
+.dialog-body { padding: 36px; }
+.dialog-body .eyebrow { color: var(--month-red); font-size: 12px; line-height: 1.6; }
+.dialog-body h2 { font-size: clamp(30px,4vw,40px); line-height: 1.3; margin: 15px 0 22px; letter-spacing: -.04em; }
+.dialog-body p { font-size: 16px; line-height: 1.75; color: var(--month-muted); }
+.detail-facts { border-color: var(--month-line); font-size: 14px; padding: 18px 0; gap: 18px; }
+.practical-box { border-top: 1px solid var(--month-line); border-bottom: 1px solid var(--month-line); background: transparent; padding: 20px 0; border-radius: 0; }
+.practical-box strong { font-size: 14px; font-weight: 600; }
+.practical-box p { font-size: 16px; line-height: 1.7; }
+.dialog-buttons .button { border-radius: 0; min-height: 44px; font-size: 14px; }
+.dialog-body .source-link,.dialog-body .booking-link { font-size: 14px; line-height: 1.6; text-underline-offset: 3px; }
+.dialog-body .source-note { font-size: 12px; line-height: 1.7; color: var(--month-muted); }
+.dialog-art { background: #f1eee6; color: var(--month-red); height: 130px; }
+.dialog-art svg { width: 56px; height: 56px; }
+.dialog-article h3 { font-size: 26px; line-height: 1.4; }
+.saved-item { border-color: var(--month-line); }
+.saved-item p,.credit-item p { font-size: 14px; line-height: 1.5; }
+.saved-item button { min-height: 44px; font-size: 14px; border-radius: 0; }
+.saved-empty>svg { color: var(--month-red); }
+.credit-item { border-color: var(--month-line); }
+.credit-item a { font-size: 14px; text-underline-offset: 3px; }
+
+@media (max-width: 1120px) {
+  .calendar-layout { grid-template-columns: minmax(0,1fr) 250px; gap: 24px; }
+  .day-panel { padding-left: 20px; }
+  .day-cell { padding: 9px 6px; }
+  .day-number { font-size: 24px; }
+  .month-title { gap: 8px; }
+  .month-title h2 { font-size: 24px; }
+  .month-controls button { width: 44px; }
+}
+@media (max-width: 920px) {
+  .calendar-layout { grid-template-columns: 1fr; gap: 32px; }
+  .day-panel { position: static; margin: 0; padding: 24px 0 0; border-left: 0; border-top: 1px solid var(--month-line); display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  .day-panel>.eyebrow,.day-panel>h2,.day-panel>.lunar-detail { grid-column: 1/-1; }
+  .day-panel .panel-event,.day-panel .day-panel-empty { grid-column: 1; grid-row: 4; margin: 0; }
+  .day-panel .panel-weather { grid-column: 2; grid-row: 4; margin: 0; padding-top: 22px; border-top: 1px solid var(--month-line); }
+  .day-panel .panel-more { grid-column: 1/-1; grid-row: 5; }
+  .day-cell { min-height: 128px; padding: 10px; }
+  .day-number { font-size: 27px; }
+  .month-controls button { width: 44px; }
+  .filter-chips { flex: 1; }
+  .filter-chip { font-size: 14px; }
+}
+@media (max-width: 600px) {
+  .calendar-page { padding: 0 20px 24px; }
+  .calendar-intro { padding: 28px 0 24px; }
+  .calendar-intro h1 { max-width: none; font-size: 33px; line-height: 1.3; margin-bottom: 14px; }
+  .calendar-intro .eyebrow { font-size: 12px; margin-bottom: 12px; }
+  .calendar-intro p { font-size: 16px; max-width: none; }
+  .filter-bar { padding: 12px 0; gap: 10px; margin-bottom: 18px; }
+  .city-filter { min-height: 44px; }
+  .city-filter select { font-size: 14px; }
+  .filter-chips { flex: 1 0 100%; flex-wrap: wrap; overflow: visible; padding: 0; gap: 0 4px; }
+  .filter-chip { min-height: 44px; padding: 10px 8px; font-size: 13px; white-space: normal; }
+  .month-toolbar { gap: 10px; margin-bottom: 15px; }
+  .month-title { flex: 1 0 100%; justify-content: space-between; gap: 12px; }
+  .month-title h2 { font-size: 27px; }
+  .month-controls button { width: 44px; height: 44px; }
+  .calendar-actions { width: 100%; justify-content: space-between; }
+  .today-button { min-height: 44px; font-size: 14px; }
+  .view-toggle button { width: 44px; height: 42px; }
+  .weekday { font-size: 12px; letter-spacing: 0; padding: 10px 0; }
+  .day-cell { min-height: 102px; padding: 5px 3px; gap: 5px; }
+  .day-top { flex-direction: column; align-items: center; gap: 2px; }
+  .day-number { font-size: 24px; min-height: 30px; min-width: 30px; }
+  .lunar-label { display: inline; font-size: 12px; }
+  .event-pill { font-size: 12px; line-height: 1.35; padding: 2px 1px 2px 3px; white-space: nowrap; max-height: none; }
+  .day-more { font-size: 12px; }
+  .calendar-legend { font-size: 12px; gap: 12px; }
+  .calendar-help,.ongoing-note,.ongoing-note button { font-size: 12px; }
+  .day-panel { display: block; padding: 24px 0 0; }
+  .day-panel>.eyebrow { font-size: 12px; }
+  .day-panel h2 { font-size: 36px; }
+  .day-panel .panel-event { padding: 22px 0; }
+  .day-panel .panel-weather { margin: 24px 0 0; padding-top: 24px; }
+  .day-panel .panel-more { margin-top: 0; padding-top: 20px; }
+  .panel-event h3 { font-size: 27px; }
+  .panel-event>p,.panel-weather p,.day-panel-empty p { font-size: 16px; }
+  .panel-weather-head>span,.panel-location,.lunar-detail { font-size: 12px; }
+  .panel-weather select { font-size: 14px; }
+  .panel-event .button { min-height: 44px; font-size: 14px; }
+  .seasonal-list { grid-template-columns: 1fr; gap: 0; }
+  .seasonal-strip { padding-top: 26px; }
+  .seasonal-strip p { font-size: 14px; }
+  .seasonal-strip h2 { font-size: 29px; }
+  .seasonal-item { padding: 18px 0; }
+  .seasonal-item strong { font-size: 16px; }
+  .seasonal-item span,.seasonal-item small { font-size: 12px; }
+  .agenda-item { align-items: start; gap: 14px; flex-wrap: wrap; padding: 24px 0; }
+  .agenda-item h3 { font-size: 24px; }
+  .agenda-item>.button { margin-left: 64px; }
+  .agenda-item p { font-size: 14px; }
+  .agenda-item .event-category { font-size: 12px; }
+  .dialog-body { padding: 28px 24px; }
+  .dialog-body h2 { font-size: 32px; }
+  .dialog-body p,.practical-box p { font-size: 16px; }
+  .dialog-image { height: 185px; }
+  .dialog-buttons .button { padding: 10px 14px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar-page *,#detail-dialog * { transition: none; scroll-behavior: auto; }
+}

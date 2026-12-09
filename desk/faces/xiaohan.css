@@ -1,0 +1,240 @@
+/* CCChina Desk — face `xiaohan` 九九消寒. Everything scoped under the face root.
+   Cinnabar is used for the petals only (it is the subject of this face) and nowhere else. */
+.desk-face[data-face="xiaohan"] .xh {
+  --xh-top: max(var(--safe), 9cqh, 56px);       /* shell header */
+  --xh-bottom: max(var(--safe), 9cqh, 48px);    /* shell dots */
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  font-family: var(--font-ui);
+}
+.desk-face[data-face="xiaohan"] .xh[hidden] { display: none; }
+.desk-face[data-face="xiaohan"] .xh p,
+.desk-face[data-face="xiaohan"] .xh h2 { margin: 0; font-weight: 400; }
+
+/* ---------- the branch ---------- */
+.desk-face[data-face="xiaohan"] .xh-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(100cqw, 160cqh);
+  aspect-ratio: 1600 / 1000;
+  pointer-events: none;
+}
+.desk-face[data-face="xiaohan"] .xh[data-layout="portrait"] .xh-art {
+  width: min(100cqw, 60cqh);
+  aspect-ratio: 1000 / 1400;
+}
+.desk-face[data-face="xiaohan"] .xh-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* ink: every pass is the same ink, laid thin; density comes from the passes overlapping */
+.desk-face[data-face="xiaohan"] .xh-wood { fill: var(--ink); }
+.desk-face[data-face="xiaohan"] .xh-lines { fill: var(--ink); fill-opacity: .86; }
+.desk-face[data-face="xiaohan"] .xh-stamens { fill: var(--ink); stroke: var(--ink); stroke-linecap: round; fill-opacity: .9; stroke-opacity: .7; }
+
+/* 没骨 wash: a body of colour that slightly overruns the line, and a darker pool at one edge */
+.desk-face[data-face="xiaohan"] .xh-washes { fill: var(--cinnabar); }
+.desk-face[data-face="xiaohan"] .xh-w[data-s="none"], .desk-face[data-face="xiaohan"] .xh-w.is-blooming { display: none; }
+.desk-face[data-face="xiaohan"] .xh-w-base { fill-opacity: var(--tone, .6); }
+.desk-face[data-face="xiaohan"] .xh-w-pool { fill-opacity: .34; }
+.desk-face[data-face="xiaohan"] .xh-w.is-today .xh-w-base { fill-opacity: .9; }            /* today's, painted on the day: the freshest */
+.desk-face[data-face="xiaohan"] .xh-w.is-today .xh-w-pool { fill-opacity: .6; }
+.desk-face[data-face="xiaohan"] .xh-w[data-s="late"] .xh-w-base { fill-opacity: .3; }      /* 补染: filled in late — paler and flat */
+.desk-face[data-face="xiaohan"] .xh-w[data-s="late"] .xh-w-pool { display: none; }
+/* the transient wash while a petal the user just tapped takes the colour; ends at the same tones as above */
+.desk-face[data-face="xiaohan"] .xh-bloom { fill-opacity: var(--tone, .6); transform-box: fill-box; transform-origin: center; }
+.desk-face[data-face="xiaohan"] .xh-blooming.is-today .xh-bloom { fill-opacity: .9; }
+.desk-face[data-face="xiaohan"] .xh-blooming.is-today .xh-w-pool { fill-opacity: .6; }
+.desk-face[data-face="xiaohan"] .xh-blooming.is-late .xh-bloom { fill-opacity: .3; }
+.desk-face[data-face="xiaohan"] .xh-blooming.is-late .xh-w-pool { display: none; }
+
+/* a missed day keeps a small ink tick; today's unpainted petal breathes, at the threshold of visibility */
+.desk-face[data-face="xiaohan"] .xh-tick { fill: none; stroke: var(--ink); stroke-opacity: .62; stroke-linecap: round; }
+.desk-face[data-face="xiaohan"] .xh-tick[data-on="0"] { display: none; }
+.desk-face[data-face="xiaohan"] .xh-ring { fill: var(--cinnabar); fill-opacity: .1; stroke: var(--cinnabar); stroke-linejoin: round; opacity: .5; animation: xh-breathe 6s var(--ease-in-out) infinite alternate; }
+.desk-face[data-face="xiaohan"] .xh-ring[data-on="0"] { display: none; }
+.desk-face[data-face="xiaohan"] .xh[data-still] .xh-ring { animation: none; opacity: .55; }
+@keyframes xh-breathe { from { opacity: .16; } to { opacity: .58; } }
+@media (prefers-reduced-motion: reduce) { .desk-face[data-face="xiaohan"] .xh-ring { animation: none; opacity: .55; } }
+
+/* controls laid over the art: blossoms explain themselves, petals can be painted */
+.desk-face[data-face="xiaohan"] .xh-ctl { position: absolute; inset: 0; }
+.desk-face[data-face="xiaohan"] .xh-hit, .desk-face[data-face="xiaohan"] .xh-paint, .desk-face[data-face="xiaohan"] .xh-late {
+  position: absolute;
+  width: max(var(--min, 0px), var(--d));
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  margin: 0; padding: 0; border: 0; border-radius: 50%;
+  background: none;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.desk-face[data-face="xiaohan"] .xh-hit { --min: 44px; }
+.desk-face[data-face="xiaohan"] .xh-paint { --min: 44px; }
+.desk-face[data-face="xiaohan"] .xh-late { --min: 22px; }
+.desk-face[data-face="xiaohan"] .xh-hit:active, .desk-face[data-face="xiaohan"] .xh-paint:active, .desk-face[data-face="xiaohan"] .xh-late:active { opacity: 1; }
+
+.desk-face[data-face="xiaohan"] .xh-nine {
+  position: absolute;
+  /* never closer to the face's edge than the safe margin, whatever the art's scale */
+  left: clamp(calc(var(--safe) + 1.2em), var(--x), calc(100% - var(--safe) - 1.2em));
+  /* the label stands off the blossom by its own size, so it clears the petals at any scale of the art */
+  transform: translate(calc(-50% + var(--dx, 0) * 1.55em), calc(-50% + var(--dy, 0) * 1.05em));
+  font: 400 var(--type-micro)/1 var(--font-zh-display);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  color: var(--ink-2);
+  margin: 0; padding: 0.35em 0.2em; border: 0; background: none;
+  pointer-events: auto;
+}
+.desk-face[data-face="xiaohan"] .xh-nine.is-now { color: var(--ink); }
+
+/* night: silver ink on dark paper — the passes add up to a bright core inside a dim wet edge */
+:root[data-appearance="night"] .desk-face[data-face="xiaohan"] .xh-wood { opacity: .84; }
+:root[data-appearance="night"] .desk-face[data-face="xiaohan"] .xh-wet { opacity: .4; }                 /* no glow */
+:root[data-appearance="night"] .desk-face[data-face="xiaohan"] .xh-body { fill-opacity: .74; }             /* joints must not flare where strokes overlap */
+:root[data-appearance="night"] .desk-face[data-face="xiaohan"] .xh-core { fill: var(--paper); fill-opacity: .5; }   /* darker cores in pale old wood */
+:root[data-appearance="night"] .desk-face[data-face="xiaohan"] .xh-lines { fill-opacity: .74; }
+:root[data-appearance="night"] .desk-face[data-face="xiaohan"] .xh-stamens { fill-opacity: .8; stroke-opacity: .55; }
+:root[data-appearance="night"] .desk-face[data-face="xiaohan"] .xh-w-base { fill-opacity: calc(var(--tone, .6) + .2); }
+:root[data-appearance="night"] .desk-face[data-face="xiaohan"] .xh-w-pool { fill-opacity: .5; }
+:root[data-appearance="night"] .desk-face[data-face="xiaohan"] .xh-w.is-today .xh-w-base, :root[data-appearance="night"] .desk-face[data-face="xiaohan"] .xh-blooming.is-today .xh-bloom { fill-opacity: 1; }
+:root[data-appearance="night"] .desk-face[data-face="xiaohan"] .xh-w[data-s="late"] .xh-w-base, :root[data-appearance="night"] .desk-face[data-face="xiaohan"] .xh-blooming.is-late .xh-bloom { fill-opacity: .4; }
+:root[data-appearance="night"] .desk-face[data-face="xiaohan"] .xh-bloom { fill-opacity: calc(var(--tone, .6) + .2); }
+
+/* ---------- the writing ---------- */
+.desk-face[data-face="xiaohan"] .xh-copy {
+  position: absolute;
+  left: var(--safe);
+  top: var(--xh-top);
+  bottom: var(--xh-bottom);
+  width: 27cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.desk-face[data-face="xiaohan"] .xh-inscription {
+  writing-mode: vertical-rl;
+  font-family: var(--font-zh-display);
+}
+.desk-face[data-face="xiaohan"] .xh-title {
+  font: 400 var(--type-body)/1 var(--font-zh-display);
+  letter-spacing: 0.22em;
+  color: var(--ink);
+  white-space: nowrap;
+  margin-left: var(--space-3);
+}
+.desk-face[data-face="xiaohan"] .xh-quote {
+  font: 400 var(--type-caption)/1.6 var(--font-zh-display);
+  letter-spacing: 0.18em;
+  color: var(--ink-2);
+}
+.desk-face[data-face="xiaohan"] .xh-quote span { display: block; white-space: nowrap; }
+.desk-face[data-face="xiaohan"] .xh-quote-en {
+  margin-top: var(--space-2);
+  max-width: 30ch;
+  font: 400 var(--type-micro)/1.45 var(--font-ui);
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.desk-face[data-face="xiaohan"] .xh-cite { display: block; margin-top: 0.35em; }
+.desk-face[data-face="xiaohan"] .xh-cite i { font-style: italic; }
+.desk-face[data-face="xiaohan"] .xh-now { margin-top: auto; }
+.desk-face[data-face="xiaohan"] .xh-eyebrow {
+  font: 400 var(--type-micro)/1 var(--font-ui);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.desk-face[data-face="xiaohan"] .xh-count {
+  margin-top: var(--space-2);
+  display: flex;
+  align-items: baseline;
+  gap: 0.28em;
+  font: 400 var(--type-title)/1.1 var(--font-zh-display);
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.desk-face[data-face="xiaohan"] .xh-count i { font-style: normal; color: var(--ink-3); }
+.desk-face[data-face="xiaohan"] .xh-gloss {
+  margin-top: var(--space-2);
+  font: 400 var(--type-caption)/1.25 var(--font-ui);
+  color: var(--ink);
+}
+.desk-face[data-face="xiaohan"] .xh-line {
+  margin-top: 0.3em;
+  font: 400 var(--type-micro)/1.4 var(--font-ui);
+  color: var(--ink-2);
+}
+.desk-face[data-face="xiaohan"] .xh-line [lang="zh-CN"] { font-family: var(--font-zh-ui); margin-left: 0.5em; letter-spacing: 0.08em; }
+.desk-face[data-face="xiaohan"] .xh-rest { white-space: nowrap; display: inline-block; }   /* wraps whole or not at all */
+.desk-face[data-face="xiaohan"] .xh-num { font-variant-numeric: tabular-nums lining-nums; }
+
+/* portrait: the count top-left; quotation and its translation together top-right; the branch rises from below */
+.desk-face[data-face="xiaohan"] .xh[data-layout="portrait"] .xh-copy {
+  right: var(--safe);
+  bottom: auto;
+  width: auto;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.desk-face[data-face="xiaohan"] .xh[data-layout="portrait"] .xh-source { display: flex; flex-direction: column; align-items: flex-end; }
+.desk-face[data-face="xiaohan"] .xh[data-layout="portrait"] .xh-quote-en { max-width: 24ch; text-align: right; }
+.desk-face[data-face="xiaohan"] .xh[data-layout="portrait"] .xh-now { margin-top: 0; }
+
+/* small faces (short side under 480px): only the title and the count — words are cut, not shrunk */
+.desk-face[data-face="xiaohan"] .xh[data-small] .xh-quote,
+.desk-face[data-face="xiaohan"] .xh[data-small] .xh-quote-en,
+.desk-face[data-face="xiaohan"] .xh[data-small] .xh-rest { display: none; }
+.desk-face[data-face="xiaohan"] .xh[data-small] .xh-title { margin-left: 0; }
+.desk-face[data-face="xiaohan"] .xh[data-small] .xh-gloss,
+.desk-face[data-face="xiaohan"] .xh[data-small] .xh-line { white-space: nowrap; }
+.desk-face[data-face="xiaohan"] .xh[data-small] .xh-copy { width: auto; }
+.desk-face[data-face="xiaohan"] .xh[data-small][data-layout="portrait"] .xh-copy { top: calc(var(--xh-top) + 5cqh); }   /* sits between the header and the first shoots */
+.desk-face[data-face="xiaohan"] .xh-title button, .desk-face[data-face="xiaohan"] .xh-what button { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; padding: 0; border: 0; background: none; text-align: inherit; writing-mode: inherit; white-space: nowrap; }
+.desk-face[data-face="xiaohan"] .xh-what { margin-top: 0.55em; margin-bottom: 0.2em; font: 400 var(--type-micro)/1.3 var(--font-ui); color: var(--ink); white-space: nowrap; }
+.desk-face[data-face="xiaohan"] .xh-note { margin-top: 0.5em; font: 400 var(--type-micro)/1.4 var(--font-ui); color: var(--ink); white-space: nowrap; width: fit-content; }
+.desk-face[data-face="xiaohan"] .xh-note [lang="zh-CN"] { font-family: var(--font-zh-ui); letter-spacing: 0.08em; margin: 0 0.3em 0 0; }
+.desk-face[data-face="xiaohan"] .xh-note[hidden] { display: none; }
+.desk-face[data-face="xiaohan"] .xh-count { width: fit-content; }
+.desk-face[data-face="xiaohan"] .xh[data-small][data-state="before"] .xh-line { white-space: normal; max-width: 30ch; text-wrap: balance; }
+
+/* ---------- 中文 (data-lang="zh"): the same composition, written in Chinese ----------
+   No English gloss. The inscription gains its own signature column (落款) in place of the translation;
+   labels are spaced Chinese; numerals stay Arabic, in the display serif. */
+.desk-face[data-face="xiaohan"] .xh-quote-en[hidden] { display: none; }
+.desk-face[data-face="xiaohan"] .xh-cite-zh { display: none; }
+.desk-face[data-face="xiaohan"] .xh[data-lang="zh"] .xh-cite-zh {
+  display: block;
+  margin-right: var(--space-2);
+  padding-top: 2.4em;                              /* a signature sits lower than the text it signs */
+  font: 400 var(--type-micro)/1.3 var(--font-zh-display);
+  letter-spacing: 0.18em;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.desk-face[data-face="xiaohan"] .xh[data-lang="zh"] .xh-eyebrow {
+  font-family: var(--font-zh-ui);
+  letter-spacing: var(--tracking-zh);
+  text-transform: none;
+}
+.desk-face[data-face="xiaohan"] .xh[data-lang="zh"] .xh-what,
+.desk-face[data-face="xiaohan"] .xh[data-lang="zh"] .xh-gloss,
+.desk-face[data-face="xiaohan"] .xh[data-lang="zh"] .xh-line,
+.desk-face[data-face="xiaohan"] .xh[data-lang="zh"] .xh-note {
+  font-family: var(--font-zh-ui);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.desk-face[data-face="xiaohan"] .xh[data-lang="zh"] .xh-what { margin-top: 0.7em; }
+.desk-face[data-face="xiaohan"] .xh[data-lang="zh"] .xh-num { font-family: var(--font-display); letter-spacing: 0; }
+.desk-face[data-face="xiaohan"] .xh[data-lang="zh"][data-small] .xh-cite-zh { display: none; }
+.desk-face[data-face="xiaohan"] .xh[data-lang="zh"] .xh-gloss { margin-top: 0.5em; }   /* full-height glyphs need more air under the count than Latin does */

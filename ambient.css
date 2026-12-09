@@ -1,0 +1,207 @@
+/* Light belongs to the paper. Only the leaf shadow and an occasional wisp move. */
+.living-scene .ambient-light {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.living-scene .ambient-sunbeam {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 13% 8%, rgb(255 231 184 / 25%), transparent 58%),
+    linear-gradient(127deg, rgb(255 246 217 / 14%) 4%, transparent 44%);
+}
+
+.living-scene .ambient-window {
+  position: absolute;
+  top: -170px;
+  left: calc(50% - 780px);
+  width: 620px;
+  height: 760px;
+  transform: rotate(-31deg) skewY(4deg);
+  transform-origin: 50% 0;
+  background:
+    linear-gradient(90deg,
+      transparent 0 22%, rgb(103 105 82 / 8%) 22% 25%,
+      transparent 25% 64%, rgb(103 105 82 / 7%) 64% 67%, transparent 67%),
+    linear-gradient(0deg,
+      transparent 0 53%, rgb(103 105 82 / 6%) 53% 56%, transparent 56%);
+  filter: blur(9px);
+  -webkit-mask-image: radial-gradient(ellipse at 37% 21%, #000 8%, transparent 72%);
+  mask-image: radial-gradient(ellipse at 37% 21%, #000 8%, transparent 72%);
+}
+
+.living-scene .ambient-branch {
+  position: absolute;
+  top: 60px;
+  left: calc(50% - 540px);
+  width: 245px;
+  height: 410px;
+  color: rgb(79 91 63 / 8%);
+  transform: rotate(-23deg);
+  transform-origin: 18% 0;
+  filter: blur(4.5px);
+  animation: cc-leaf-shadow 32s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+
+.living-scene .ambient-branch::before {
+  content: '';
+  position: absolute;
+  top: -30px;
+  left: 73px;
+  width: 4px;
+  height: 390px;
+  background: currentColor;
+  border-radius: 60%;
+  transform: rotate(10deg);
+}
+
+.living-scene .ambient-branch i {
+  position: absolute;
+  left: 92px;
+  top: 54px;
+  width: 112px;
+  height: 17px;
+  background: currentColor;
+  border-radius: 100% 0 100% 0;
+  transform: rotate(-36deg);
+  transform-origin: 0 50%;
+}
+
+.living-scene .ambient-branch i:nth-child(2) {
+  left: 84px;
+  top: 97px;
+  width: 97px;
+  transform: rotate(-151deg);
+}
+
+.living-scene .ambient-branch i:nth-child(3) {
+  left: 79px;
+  top: 155px;
+  width: 125px;
+  height: 19px;
+  transform: rotate(-14deg);
+}
+
+.living-scene .ambient-branch i:nth-child(4) {
+  left: 64px;
+  top: 201px;
+  width: 108px;
+  transform: rotate(-164deg);
+}
+
+.living-scene .ambient-branch i:nth-child(5) {
+  left: 56px;
+  top: 265px;
+  width: 91px;
+  height: 15px;
+  transform: rotate(-4deg);
+}
+
+.living-scene .ambient-branch i:nth-child(6) {
+  left: 45px;
+  top: 310px;
+  width: 83px;
+  height: 14px;
+  transform: rotate(-148deg);
+}
+
+/* The layout owns this element's width, height and placement above the cup. */
+.living-scene .tea-steam {
+  pointer-events: none;
+  user-select: none;
+  isolation: isolate;
+}
+
+.living-scene .tea-steam i {
+  position: absolute;
+  bottom: 0;
+  left: 30%;
+  width: 15%;
+  height: 76%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 58%, rgb(138 134 116 / 28%), transparent 69%);
+  filter: blur(5px);
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) rotate(-6deg) scaleX(.8);
+  animation: cc-tea-wisp 9.7s ease-in-out infinite;
+}
+
+.living-scene .tea-steam i:nth-child(2) {
+  left: 51%;
+  width: 18%;
+  height: 64%;
+  animation-duration: 10.9s;
+  animation-delay: 3.4s;
+}
+
+.living-scene .tea-steam i:nth-child(3) {
+  left: 40%;
+  width: 12%;
+  height: 85%;
+  animation-duration: 8.6s;
+  animation-delay: 6.8s;
+}
+
+@keyframes cc-leaf-shadow {
+  0%, 100% { transform: rotate(-23deg) translate3d(0, 0, 0); }
+  28% { transform: rotate(-22.1deg) translate3d(2px, 1px, 0); }
+  61% { transform: rotate(-23.8deg) translate3d(-2px, 0, 0); }
+  83% { transform: rotate(-22.6deg) translate3d(1px, 1px, 0); }
+}
+
+@keyframes cc-tea-wisp {
+  0%, 42% { opacity: 0; transform: translate3d(0, 10px, 0) rotate(-6deg) scaleX(.8); }
+  55% { opacity: .19; }
+  69% { opacity: .28; transform: translate3d(-4px, -12px, 0) rotate(4deg) scaleX(1); }
+  88%, 100% { opacity: 0; transform: translate3d(5px, -34px, 0) rotate(9deg) scaleX(1.4); }
+}
+
+.motion-paused .ambient-light *,
+.motion-paused .tea-steam,
+.motion-paused .tea-steam *,
+.page-hidden .ambient-light *,
+.page-hidden .tea-steam,
+.page-hidden .tea-steam * {
+  animation-play-state: paused !important;
+}
+
+@media (max-width: 700px) {
+  .living-scene .ambient-sunbeam {
+    background: radial-gradient(ellipse at 0 6%, rgb(255 232 193 / 22%), transparent 62%);
+  }
+
+  .living-scene .ambient-window {
+    top: -185px;
+    left: -315px;
+    width: 540px;
+    height: 720px;
+    opacity: .65;
+    filter: blur(8px);
+  }
+
+  .living-scene .ambient-branch {
+    top: 147px;
+    left: -142px;
+    width: 220px;
+    height: 370px;
+    color: rgb(79 91 63 / 6%);
+    filter: blur(3.5px);
+  }
+
+  .living-scene .tea-steam i { filter: blur(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .living-scene .ambient-light *,
+  .living-scene .tea-steam,
+  .living-scene .tea-steam * {
+    animation: none !important;
+  }
+
+  .living-scene .tea-steam { display: none; }
+}
